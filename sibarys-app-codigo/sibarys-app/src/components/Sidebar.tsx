@@ -1,10 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, ClipboardList, Fuel, House, Settings, type LucideIcon } from "lucide-react";
-import { REPORTES_TABS } from "@/components/ReportesNav";
-import { ICONO_REPORTE, INFO_ADMIN } from "@/lib/navInfo";
+import { BarChart3, ChevronDown, ClipboardList, Fuel, House, type LucideIcon } from "lucide-react";
+import { gruposParaAdmin, type GrupoMenu } from "@/lib/menu";
 
 function Item({
   href,
@@ -35,17 +35,96 @@ function Item({
   );
 }
 
+function Grupo({
+  grupo,
+  abierto,
+  alternar,
+  es,
+  p,
+}: {
+  grupo: GrupoMenu;
+  abierto: boolean;
+  alternar: () => void;
+  es: (h: string) => boolean;
+  p: string;
+}) {
+  const Icono = grupo.icono;
+  if (grupo.estado === "proximamente") {
+    return (
+      <div
+        aria-disabled="true"
+        title="Módulo en preparación"
+        className="flex cursor-not-allowed items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] font-extrabold text-white/30"
+      >
+        <Icono size={20} strokeWidth={2.4} />
+        <span className="flex-1">{grupo.nombre}</span>
+        <span className="rounded-full border border-white/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white/40">
+          Próximamente
+        </span>
+      </div>
+    );
+  }
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={alternar}
+        aria-expanded={abierto}
+        className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] font-extrabold text-white/80 transition hover:bg-white/5 hover:text-white"
+      >
+        <Icono size={20} strokeWidth={2.4} />
+        <span className="flex-1 text-left">{grupo.nombre}</span>
+        <ChevronDown size={18} strokeWidth={2.4} className={`transition ${abierto ? "rotate-180" : ""}`} />
+      </button>
+      {abierto ? (
+        <div className="ml-4 mt-0.5 space-y-0.5 border-l border-white/10 pl-2">
+          {grupo.items.map((i, idx) => (
+            <div key={i.href}>
+              {grupo.clave === "combustible" && i.admin && !grupo.items[idx - 1]?.admin ? (
+                <p className="px-3 pb-1 pt-3 text-[11px] font-extrabold uppercase tracking-widest text-white/35">
+                  Configuración
+                </p>
+              ) : null}
+              <Item
+                href={i.href}
+                label={i.label}
+                Icono={i.icono}
+                activo={i.hijos ? false : es(i.href)}
+                chico
+              />
+              {i.hijos ? (
+                <div className="ml-4 space-y-0.5 border-l border-white/10 pl-2">
+                  {i.hijos.map((h) => (
+                    <Item
+                      key={h.href}
+                      href={h.href}
+                      label={h.label}
+                      Icono={h.icono}
+                      activo={h.href === "/reportes" ? p === "/reportes" : es(h.href)}
+                      chico
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /** Barra lateral fija (computadora). */
 export default function Sidebar({
   esAdmin,
-  adminTabs,
+  adminHrefs,
   nombre,
   rol,
   iniciales,
   salir,
 }: {
   esAdmin: boolean;
-  adminTabs: { href: string; label: string }[];
+  adminHrefs: string[];
   nombre: string;
   rol: string;
   iniciales: string;
@@ -53,6 +132,23 @@ export default function Sidebar({
 }) {
   const p = usePathname();
   const es = (h: string) => p === h || p.startsWith(h + "/");
+  const grupos = esAdmin ? gruposParaAdmin(adminHrefs) : [];
+
+  // Abierto al entrar: el módulo de la pantalla actual (o Combustible).
+  const [abiertos, setAbiertos] = useState<Set<string>>(() => {
+    const actual = grupos.find(
+      (g) => g.estado === "activo" && g.items.some((i) => es(i.href) || i.hijos?.some((h) => es(h.href)))
+    );
+    return new Set([actual?.clave ?? "combustible"]);
+  });
+  const alternar = (clave: string) =>
+    setAbiertos((prev) => {
+      const s = new Set(prev);
+      if (s.has(clave)) s.delete(clave);
+      else s.add(clave);
+      return s;
+    });
+
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col bg-tinta px-4 py-6 lg:flex">
       <Link href="/dashboard" className="mb-8 flex flex-col items-start gap-2 px-2">
@@ -62,40 +158,26 @@ export default function Sidebar({
       </Link>
       <nav aria-label="Navegación principal" className="sin-barra flex-1 space-y-1 overflow-y-auto">
         <Item href="/dashboard" label="Inicio" Icono={House} activo={es("/dashboard")} />
-        <Item href="/cargar" label="Cargar combustible" Icono={Fuel} activo={es("/cargar")} />
-        <Item href="/historial" label="Historial" Icono={ClipboardList} activo={es("/historial")} />
-        <Item href="/reportes" label="Reportes" Icono={BarChart3} activo={!esAdmin && es("/reportes")} />
         {esAdmin ? (
-          <div className="ml-4 space-y-0.5 border-l border-white/10 pl-2">
-            {REPORTES_TABS.map((t) => (
-              <Item
-                key={t.href}
-                href={t.href}
-                label={t.label}
-                Icono={ICONO_REPORTE[t.href] ?? BarChart3}
-                activo={t.href === "/reportes" ? p === "/reportes" : es(t.href)}
-                chico
+          <div className="space-y-1 pt-2">
+            {grupos.map((g) => (
+              <Grupo
+                key={g.clave}
+                grupo={g}
+                abierto={abiertos.has(g.clave)}
+                alternar={() => alternar(g.clave)}
+                es={es}
+                p={p}
               />
             ))}
           </div>
-        ) : null}
-        {adminTabs.length > 0 ? (
+        ) : (
           <>
-            <p className="flex items-center gap-2 px-3 pb-1 pt-5 text-xs font-extrabold uppercase tracking-widest text-white/40">
-              <Settings size={14} strokeWidth={2.6} /> Administración
-            </p>
-            {adminTabs.map((t) => (
-              <Item
-                key={t.href}
-                href={t.href}
-                label={t.label}
-                Icono={INFO_ADMIN[t.href]?.icono ?? Settings}
-                activo={es(t.href)}
-                chico
-              />
-            ))}
+            <Item href="/cargar" label="Cargar combustible" Icono={Fuel} activo={es("/cargar")} />
+            <Item href="/historial" label="Historial" Icono={ClipboardList} activo={es("/historial")} />
+            <Item href="/reportes" label="Reportes" Icono={BarChart3} activo={es("/reportes")} />
           </>
-        ) : null}
+        )}
       </nav>
       <div className="mt-4 flex items-center gap-3 rounded-2xl bg-white/5 p-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-oro font-display text-base font-extrabold text-tinta">

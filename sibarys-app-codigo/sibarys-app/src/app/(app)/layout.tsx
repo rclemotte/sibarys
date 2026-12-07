@@ -34,18 +34,15 @@ export default async function AppLayout({
 
   const isAdmin = esAdminRol(perfil?.rol);
   const name = perfil?.nombre_completo || perfil?.cedula || user.email || "";
-  const adminTabs = isAdmin
-    ? ADMIN_TABS.filter((t) => !t.permiso || tienePermiso(perfil as any, t.permiso)).map(({ href, label }) => ({
-        href,
-        label,
-      }))
+  const adminHrefs = isAdmin
+    ? ADMIN_TABS.filter((t) => !t.permiso || tienePermiso(perfil as any, t.permiso)).map((t) => t.href)
     : [];
 
   return (
     <div className="min-h-screen">
       <Sidebar
         esAdmin={isAdmin}
-        adminTabs={adminTabs}
+        adminHrefs={adminHrefs}
         nombre={name}
         rol={textoRol(perfil?.rol)}
         iniciales={iniciales(name)}
