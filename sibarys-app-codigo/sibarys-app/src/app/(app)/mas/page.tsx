@@ -23,7 +23,7 @@ export default async function MasPage() {
   const grupos = esAdminRol(yo.rol)
     ? gruposParaAdmin(ADMIN_TABS.filter((t) => !t.permiso || tienePermiso(yo, t.permiso)).map((t) => t.href))
         // En el celular, Cargar, Historial y Reportes ya están en la barra de abajo.
-        .map((g) => ({ ...g, items: g.items.filter((i) => i.admin) }))
+        .map((g) => ({ ...g, items: g.items.filter((i) => !["/cargar", "/historial", "/reportes"].includes(i.href)) }))
         .filter((g) => g.estado === "proximamente" || g.items.length > 0)
     : [];
 
@@ -70,6 +70,16 @@ export default async function MasPage() {
               <ul className="card divide-y divide-linea p-0">
                 {g.items.map((i) => {
                   const Icono = i.icono;
+                  if (i.pronto)
+                    return (
+                      <li key={i.href} aria-disabled="true" className="flex items-center gap-3 px-4 py-3.5 text-tenue">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-fondo">
+                          <Icono size={20} strokeWidth={2.4} />
+                        </span>
+                        <span className="flex-1 font-extrabold">{i.label}</span>
+                        <span className="text-[10px] font-extrabold uppercase tracking-wider">Próximamente</span>
+                      </li>
+                    );
                   return (
                     <li key={i.href}>
                       <Link href={i.href} className="flex items-center gap-3 px-4 py-3.5 transition active:bg-fondo">

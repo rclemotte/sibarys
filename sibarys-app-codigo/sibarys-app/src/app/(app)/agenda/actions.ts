@@ -1,0 +1,243 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { esAdminRol, perfilActual } from "@/lib/permisos";
+import { esTipoCliente, normalizarCedula, texto } from "@/lib/agenda";
+
+export type Estado = { error?: string; success?: string };
+
+async function requireAdmin() {
+  const supabase = createClient();
+  const yo = await perfilActual(supabase);
+  return { supabase, ok: esAdminRol(yo?.rol) };
+}
+
+function errorDb(e: { code?: string; message: string }, repetido: string): string {
+  if (e.code === "23505") return repetido;
+  if (e.code === "42P01" || /does not exist|schema cache/i.test(e.message))
+    return "Falta correr la migración de Agenda en Supabase (migracion_agenda_01_clientes.sql).";
+  return "No se pudo guardar: " + e.message;
+}
+
+function revalidar() {
+  revalidatePath("/agenda", "layout");
+}
+
+/* ------------------------------ Clientes ------------------------------ */
+
+function datosCliente(f: FormData) {
+  return {
+    nombre: texto(f.get("nombre")),
+    tipo: String(f.get("tipo") || ""),
+    razon_social: texto(f.get("razon_social")),
+    ruc: texto(f.get("ruc")),
+    contacto: texto(f.get("contacto")),
+    telefono: texto(f.get("telefono")),
+    email: texto(f.get("email")),
+    notas: texto(f.get("notas")),
+  };
+}
+
+export async function guardarCliente(_prev: Estado, f: FormData): Promise<Estado> {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede cargar clientes." };
+  const id = texto(f.get("id"));
+  const d = datosCliente(f);
+  if (!d.nombre) return { error: "Ingresá el nombre del cliente." };
+  if (!esTipoCliente(d.tipo)) return { error: "Elegí el tipo de cliente." };
+
+  if (id) {
+    const { error } = await supabase.from("agenda_clientes").update(d).eq("id", id);
+    if (error) return { error: errorDb(error, "Ya hay otro cliente con ese nombre.") };
+    revalidar();
+    return { success: "Cliente actualizado." };
+  }
+  const { data, error } = await supabase.from("agenda_clientes").insert(d).select("id").single();
+  if (error) return { error: errorDb(error, "Ya existe un cliente con ese nombre.") };
+  revalidar();
+  redirect(`/agenda/clientes/${data.id}`);
+}
+
+export async function alternarCliente(f: FormData) {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return;
+  const id = String(f.get("id"));
+  const activo = f.get("activo") === "true";
+  await supabase.from("agenda_clientes").update({ activo: !activo }).eq("id", id);
+  revalidar();
+}
+
+/* -------------------------------- Sedes ------------------------------- */
+
+export async function guardarSede(_prev: Estado, f: FormData): Promise<Estado> {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede cargar sedes." };
+  const id = texto(f.get("id"));
+  const cliente_id = texto(f.get("cliente_id"));
+  const d = {
+    nombre: texto(f.get("nombre")),
+    direccion: texto(f.get("direccion")),
+    ciudad: texto(f.get("ciudad")),
+    ubicacion: texto(f.get("ubicacion")),
+  };
+  if (!cliente_id) return { error: "Falta el cliente." };
+  if (!d.nombre) return { error: "Ingresá el nombre." };
+
+  const { error } = id
+    ? await supabase.from("agenda_sedes").update(d).eq("id", id)
+    : await supabase.from("agenda_sedes").insert({ ...d, cliente_id });
+  if (error) return { error: errorDb(error, "Ese cliente ya tiene una con ese nombre.") };
+  revalidar();
+  return { success: id ? "Guardado." : "Agregada." };
+}
+
+export async function alternarSede(f: FormData) {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return;
+  const id = String(f.get("id"));
+  const activo = f.get("activo") === "true";
+  await supabase.from("agenda_sedes").update({ activo: !activo }).eq("id", id);
+  revalidar();
+}
+
+/* ------------------------------ Pasajeros ----------------------------- */
+
+/** Solo los campos que vienen en el formulario (los que no pide el tipo de cliente no se tocan). */
+function datosPasajero(f: FormData) {
+  const d: Record<string, string | null> = {
+    nombre: texto(f.get("nombre")),
+    cedula: normalizarCedula(f.get("cedula")),
+  };
+  for (const k of ["telefono", "sede_id", "turno", "direccion", "ubicacion", "notas"])
+    if (f.has(k)) d[k] = texto(f.get(k));
+  return d as { nombre: string | null; cedula: string | null } & Record<string, string | null>;
+}
+
+export async function guardarPasajero(_prev: Estado, f: FormData): Promise<Estado> {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede cargar pasajeros." };
+  const id = texto(f.get("id"));
+  const cliente_id = texto(f.get("cliente_id"));
+  const d = datosPasajero(f);
+  if (!cliente_id) return { error: "Elegí el cliente." };
+  if (!d.nombre) return { error: "Ingresá el nombre del pasajero." };
+
+  if (id) {
+    const { error } = await supabase.from("agenda_pasajeros").update(d).eq("id", id);
+    if (error) return { error: errorDb(error, "Ya hay otro pasajero de este cliente con esa cédula.") };
+    revalidar();
+    redirect(`/agenda/pasajeros?cliente=${cliente_id}`);
+  }
+  const { error } = await supabase.from("agenda_pasajeros").insert({ ...d, cliente_id });
+  if (error) return { error: errorDb(error, "Ya hay un pasajero de este cliente con esa cédula.") };
+  revalidar();
+  return { success: `${d.nombre} agregado.` };
+}
+
+export async function alternarPasajero(f: FormData) {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return;
+  const id = String(f.get("id"));
+  const activo = f.get("activo") === "true";
+  await supabase.from("agenda_pasajeros").update({ activo: !activo }).eq("id", id);
+  revalidar();
+}
+
+export type FilaImportar = {
+  nombre: string;
+  cedula: string | null;
+  telefono: string | null;
+  sede: string | null;
+  turno: string | null;
+  direccion: string | null;
+  ubicacion: string | null;
+};
+
+export type ResultadoImportar = { error?: string; nuevos?: number; actualizados?: number; sedesNuevas?: number };
+
+/**
+ * Carga masiva desde Excel. Si la cédula ya existe en el cliente, actualiza
+ * los datos que vengan completos; si no, crea el pasajero. Las plantas/hoteles que no existan se crean.
+ */
+export async function importarPasajeros(clienteId: string, filas: FilaImportar[]): Promise<ResultadoImportar> {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede importar pasajeros." };
+  if (!clienteId) return { error: "Elegí el cliente." };
+  const vistas = new Set<string>();
+  const validas = filas
+    .map((r) => ({ ...r, nombre: (r.nombre || "").trim(), cedula: normalizarCedula(r.cedula) }))
+    .filter((r) => r.nombre)
+    // Una misma cédula repetida en el archivo: queda la primera
+    .filter((r) => {
+      if (!r.cedula) return true;
+      if (vistas.has(r.cedula)) return false;
+      vistas.add(r.cedula);
+      return true;
+    });
+  if (validas.length === 0) return { error: "No hay filas con nombre para importar." };
+  if (validas.length > 2000) return { error: "Son demasiadas filas de una vez (máximo 2.000)." };
+
+  // Sedes: crear las que falten
+  const { data: sedesData, error: eSedes } = await supabase
+    .from("agenda_sedes")
+    .select("id, nombre")
+    .eq("cliente_id", clienteId);
+  if (eSedes) return { error: errorDb(eSedes, "") };
+  const sedes = new Map((sedesData || []).map((s) => [s.nombre.trim().toLowerCase(), s.id as string]));
+  const faltan = Array.from(
+    new Set(validas.map((r) => (r.sede || "").trim()).filter((s) => s && !sedes.has(s.toLowerCase())))
+  );
+  let sedesNuevas = 0;
+  if (faltan.length) {
+    const { data: creadas, error } = await supabase
+      .from("agenda_sedes")
+      .insert(faltan.map((nombre) => ({ cliente_id: clienteId, nombre })))
+      .select("id, nombre");
+    if (error) return { error: errorDb(error, "Hubo un problema creando las plantas.") };
+    for (const s of creadas || []) sedes.set(s.nombre.trim().toLowerCase(), s.id);
+    sedesNuevas = creadas?.length ?? 0;
+  }
+
+  // Pasajeros existentes por cédula
+  const { data: existentes, error: eP } = await supabase
+    .from("agenda_pasajeros")
+    .select("id, cedula")
+    .eq("cliente_id", clienteId)
+    .not("cedula", "is", null);
+  if (eP) return { error: errorDb(eP, "") };
+  const porCedula = new Map((existentes || []).map((p) => [p.cedula as string, p.id as string]));
+
+  const nuevos: Record<string, unknown>[] = [];
+  let actualizados = 0;
+  for (const r of validas) {
+    const fila = {
+      cliente_id: clienteId,
+      nombre: r.nombre,
+      cedula: r.cedula,
+      telefono: texto(r.telefono),
+      sede_id: r.sede ? sedes.get(r.sede.trim().toLowerCase()) ?? null : null,
+      turno: texto(r.turno),
+      direccion: texto(r.direccion),
+      ubicacion: texto(r.ubicacion),
+      activo: true,
+    };
+    const existe = r.cedula ? porCedula.get(r.cedula) : undefined;
+    if (existe) {
+      // Lo que viene vacío en el Excel no borra lo que ya estaba cargado
+      const cambios = Object.fromEntries(Object.entries(fila).filter(([, v]) => v !== null && v !== ""));
+      const { error } = await supabase.from("agenda_pasajeros").update(cambios).eq("id", existe);
+      if (error) return { error: errorDb(error, "Cédula repetida.") };
+      actualizados++;
+    } else {
+      nuevos.push(fila);
+    }
+  }
+  if (nuevos.length) {
+    const { error } = await supabase.from("agenda_pasajeros").insert(nuevos);
+    if (error) return { error: errorDb(error, "Hay cédulas repetidas en el archivo.") };
+  }
+  revalidar();
+  return { nuevos: nuevos.length, actualizados, sedesNuevas };
+}

@@ -85,13 +85,24 @@ function Grupo({
                   Configuración
                 </p>
               ) : null}
-              <Item
-                href={i.href}
-                label={i.label}
-                Icono={i.icono}
-                activo={i.hijos ? false : es(i.href)}
-                chico
-              />
+              {i.pronto ? (
+                <span
+                  aria-disabled="true"
+                  title="Disponible próximamente"
+                  className="flex cursor-not-allowed items-center gap-3 rounded-2xl px-3 py-2 text-sm font-extrabold text-white/30"
+                >
+                  <i.icono size={18} strokeWidth={2.4} />
+                  {i.label}
+                </span>
+              ) : (
+                <Item
+                  href={i.href}
+                  label={i.label}
+                  Icono={i.icono}
+                  activo={i.hijos ? false : es(i.href)}
+                  chico
+                />
+              )}
               {i.hijos ? (
                 <div className="ml-4 space-y-0.5 border-l border-white/10 pl-2">
                   {i.hijos.map((h) => (

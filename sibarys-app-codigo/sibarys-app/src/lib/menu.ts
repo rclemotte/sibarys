@@ -41,6 +41,8 @@ export type ItemMenu = {
   hijos?: { href: string; label: string; icono: LucideIcon }[];
   /** Si es una sección de administración, su href figura en ADMIN_TABS y se filtra por permiso. */
   admin?: boolean;
+  /** Pantalla todavía no entregada: se muestra deshabilitada. */
+  pronto?: boolean;
 };
 
 export type GrupoMenu = {
@@ -67,11 +69,11 @@ export const GRUPOS_MENU: GrupoMenu[] = [
     icono: CalendarDays,
     estado: "proximamente",
     items: [
-      { href: "/agenda", label: "Viajes", icono: CalendarDays },
+      { href: "/agenda/viajes", label: "Viajes", icono: CalendarDays, pronto: true },
       { href: "/agenda/clientes", label: "Clientes y plantas", icono: Factory },
       { href: "/agenda/pasajeros", label: "Pasajeros", icono: UserRound },
-      { href: "/agenda/tramos", label: "Tramos y tarifas", icono: Route },
-      { href: "/agenda/reportes", label: "Reportes", icono: BarChart3 },
+      { href: "/agenda/tramos", label: "Tramos y tarifas", icono: Route, pronto: true },
+      { href: "/agenda/reportes", label: "Reportes", icono: BarChart3, pronto: true },
     ],
   },
   {
