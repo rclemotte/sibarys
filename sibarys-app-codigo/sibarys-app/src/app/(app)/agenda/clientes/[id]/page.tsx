@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { TIPOS_CLIENTE, linkMapa, type ClienteAgenda, type SedeAgenda } from "@/lib/agenda";
 import Encabezado from "@/components/ui/Encabezado";
 import Etiqueta from "@/components/ui/Etiqueta";
-import { alternarCliente, alternarSede } from "../../actions";
+import { alternarCliente, alternarSede, eliminarCliente } from "../../actions";
+import UnirCliente from "../UnirCliente";
 import ClienteForm from "../ClienteForm";
 import SedeForm from "../SedeForm";
 
@@ -17,9 +18,11 @@ export default async function ClientePage({ params }: { params: { id: string } }
   if (!data) notFound();
   const cliente = data as ClienteAgenda;
   const t = TIPOS_CLIENTE[cliente.tipo];
-  const [{ data: sedesData }, { count }] = await Promise.all([
+  const [{ data: sedesData }, { count }, { data: otros }, { count: nViajes }] = await Promise.all([
     supabase.from("agenda_sedes").select("*").eq("cliente_id", cliente.id).order("activo", { ascending: false }).order("nombre"),
     supabase.from("agenda_pasajeros").select("id", { count: "exact", head: true }).eq("cliente_id", cliente.id).eq("activo", true),
+    supabase.from("agenda_clientes").select("id, nombre").neq("id", cliente.id).order("nombre"),
+    supabase.from("agenda_viajes").select("id", { count: "exact", head: true }).eq("cliente_id", cliente.id),
   ]);
   const sedes = (sedesData || []) as SedeAgenda[];
 
@@ -112,6 +115,26 @@ export default async function ClientePage({ params }: { params: { id: string } }
             {cliente.activo ? "Desactivar cliente" : "Activar cliente"}
           </button>
         </form>
+      </section>
+
+      <section className="card space-y-4">
+        <div>
+          <h2 className="font-display text-lg font-extrabold">Unir con otro cliente</h2>
+          <p className="text-sm font-semibold text-suave">{nViajes ?? 0} viajes vinculados a este cliente.</p>
+        </div>
+        <UnirCliente id={cliente.id} nombre={cliente.nombre} otros={otros || []} />
+        <details className="text-sm">
+          <summary className="cursor-pointer font-bold text-error">Eliminar cliente</summary>
+          <form action={eliminarCliente} className="mt-2 flex flex-wrap items-center gap-2">
+            <input type="hidden" name="id" value={cliente.id} />
+            <span className="font-semibold text-suave">
+              Se borran sus plantas, pasajeros y tarifas. Los viajes quedan, con la empresa escrita, sin vincular.
+            </span>
+            <button type="submit" className="btn-chico bg-error-suave text-error">
+              Sí, eliminar {cliente.nombre}
+            </button>
+          </form>
+        </details>
       </section>
     </div>
   );

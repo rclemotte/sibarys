@@ -264,3 +264,85 @@ export function fechaLarga(fecha: string): string {
 export function esFecha(v: unknown): v is string {
   return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(`${v}T12:00:00Z`).getTime());
 }
+
+/* ---------------------- Empresas de la planilla -> clientes ---------------------- */
+
+/**
+ * Nombre base de la empresa para agrupar variantes de la planilla:
+ * "PARGLASS TRAMO 1", "PARGLASS M2" -> "PARGLASS"; "F Y F" y "FYF" quedan iguales.
+ */
+export function empresaBase(texto: string | null): string {
+  let t = normalizar(texto).replace(/^HOTEL\s+/, "");
+  t = t.replace(/\s+(TRAMO|TRM|MOVIL|TURNO|T|M)(\s|\d).*$/, "");
+  t = t.replace(/(\s+\d+)+$/, "");
+  return t.trim();
+}
+
+/** Clave para comparar variantes (sin espacios). */
+export function claveEmpresa(texto: string | null): string {
+  return empresaBase(texto).replace(/\s/g, "");
+}
+
+/** Adivina el tipo de cliente por el nombre; después se puede corregir en la ficha. */
+export function adivinarTipo(texto: string | null): "industrial" | "tripulacion" | "diplomacia" | "hotel" {
+  const t = normalizar(texto);
+  if (/HOTEL|SHERATON|ALOFT|DAZZLER|IBIS|HILTON|GRANADOS|BOURBON|ESPLENDOR|CROWNE|HOLIDAY|MERIT|WYNDHAM|POSADA/.test(t)) return "hotel";
+  if (/LATAM|\bLAN\b|LANCARGO|AERO|\bAE ARG|\bAER ARG|\bA ARG|\bAR ARG|ARG$|GOL\b|AZUL|COPA|AVIANCA|AMASZONAS|PARANAIR|UABL|TRIPUL|CARGO/.test(t))
+    return "tripulacion";
+  if (/EMB\b|EMBAJADA|CONSUL|\bOEA\b|\bO E I\b|\bOEI\b|\bONU\b|\bBID\b|TEAM USA|MINISTERIO|PRESIDENCIA|DIPLOM|FUNDACION|PARTICULAR|EVENTO/.test(t))
+    return "diplomacia";
+  return "industrial";
+}
+
+/** Nombre lindo para un cliente creado desde la planilla: "PARGLASS TRAMO 1" -> "PARGLASS". */
+export function nombreCliente(texto: string | null): string {
+  return empresaBase(texto) || String(texto ?? "").trim();
+}
+
+/** Distancia de edición (con transposiciones), para reconocer errores de tipeo. */
+function distancia(a: string, b: string): number {
+  const d: number[][] = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      const c = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + c);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+}
+
+export type GrupoEmpresa = { nombre: string; clave: string; viajes: number; variantes: string[] };
+
+/**
+ * Agrupa cómo se escribió cada empresa en la planilla: variantes ("PARGLASS M2"),
+ * espacios ("F Y F") y errores de tipeo ("SHEARTON") van al grupo más usado.
+ */
+export function agruparEmpresas(empresas: { texto: string; n: number }[]): GrupoEmpresa[] {
+  const porClave = new Map<string, { n: number; variantes: Map<string, number> }>();
+  for (const e of empresas) {
+    const k = claveEmpresa(e.texto);
+    if (!k) continue;
+    const g = porClave.get(k) ?? { n: 0, variantes: new Map() };
+    g.n += e.n;
+    g.variantes.set(e.texto, (g.variantes.get(e.texto) ?? 0) + e.n);
+    porClave.set(k, g);
+  }
+  const ordenadas = Array.from(porClave.entries()).sort((a, b) => b[1].n - a[1].n);
+  const grupos: { clave: string; n: number; variantes: Map<string, number> }[] = [];
+  for (const [k, g] of ordenadas) {
+    const tolerancia = (len: number) => (len >= 9 ? 2 : len >= 5 ? 1 : 0);
+    const destino = grupos.find((x) => {
+      const tol = tolerancia(Math.min(x.clave.length, k.length));
+      return tol > 0 && Math.abs(x.clave.length - k.length) <= tol && distancia(x.clave, k) <= tol;
+    });
+    if (destino) {
+      destino.n += g.n;
+      g.variantes.forEach((n, v) => destino.variantes.set(v, (destino.variantes.get(v) ?? 0) + n));
+    } else grupos.push({ clave: k, n: g.n, variantes: new Map(g.variantes) });
+  }
+  return grupos.map((g) => {
+    const variantes = Array.from(g.variantes.entries()).sort((a, b) => b[1] - a[1]);
+    return { nombre: nombreCliente(variantes[0][0]), clave: g.clave, viajes: g.n, variantes: variantes.map(([v]) => v) };
+  });
+}

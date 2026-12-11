@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { esAdminRol, perfilActual } from "@/lib/permisos";
 import { texto } from "@/lib/agenda";
 import { CATEGORIAS, leerPrecio, type FilaTarifa, type Moneda } from "@/lib/tarifas";
+import { adivinarTipo, normalizar } from "@/lib/viajes";
 
 export type Estado = { error?: string; success?: string };
 
@@ -93,4 +94,30 @@ export async function importarTarifas(clienteId: string | null, moneda: Moneda, 
   if (error) return { error: errorDb(error) };
   revalidatePath("/agenda/tarifas");
   return { success: `${filas.length} recorridos importados.` };
+}
+
+/** Importa una hoja "TARIFARIO <cliente>" de la planilla: busca el cliente por nombre (o lo crea). */
+export async function importarTarifarioDe(nombreCliente: string, moneda: Moneda, filas: FilaTarifa[]): Promise<Estado> {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede importar tarifas." };
+  const nombre = nombreCliente.trim();
+  if (!nombre) return importarTarifas(null, moneda, filas);
+  const [{ data: cs, error }, { data: al }] = await Promise.all([
+    supabase.from("agenda_clientes").select("id, nombre"),
+    supabase.from("agenda_empresa_alias").select("texto, cliente_id"),
+  ]);
+  if (error) return { error: errorDb(error) };
+  const k = normalizar(nombre);
+  let id =
+    (cs || []).find((c) => normalizar(c.nombre) === k)?.id ?? (al || []).find((a) => a.texto === k)?.cliente_id ?? null;
+  if (!id) {
+    const { data, error: e } = await supabase
+      .from("agenda_clientes")
+      .insert({ nombre, tipo: adivinarTipo(nombre) })
+      .select("id")
+      .single();
+    if (e) return { error: errorDb(e) };
+    id = data.id;
+  }
+  return importarTarifas(id, moneda, filas);
 }

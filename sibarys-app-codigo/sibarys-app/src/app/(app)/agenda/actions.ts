@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { esAdminRol, perfilActual } from "@/lib/permisos";
 import { esTipoCliente, normalizarCedula, texto } from "@/lib/agenda";
+import { normalizar } from "@/lib/viajes";
 
 export type Estado = { error?: string; success?: string };
 
@@ -240,4 +241,49 @@ export async function importarPasajeros(clienteId: string, filas: FilaImportar[]
   }
   revalidar();
   return { nuevos: nuevos.length, actualizados, sedesNuevas };
+}
+
+/* ------------------------ Unir y eliminar clientes ------------------------ */
+
+/**
+ * Une un cliente con otro (por ejemplo "AE ARG" y "AER ARG"): pasa sus viajes,
+ * plantas, pasajeros, tarifas y formas de escribirlo al cliente elegido y lo borra.
+ */
+export async function unirClientes(_prev: Estado, f: FormData): Promise<Estado> {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede unir clientes." };
+  const origen = texto(f.get("id"));
+  const destino = texto(f.get("destino"));
+  if (!origen || !destino) return { error: "Elegí con qué cliente unirlo." };
+  if (origen === destino) return { error: "Elegí un cliente distinto." };
+  const { data: o } = await supabase.from("agenda_clientes").select("nombre").eq("id", origen).maybeSingle();
+  if (!o) return { error: "No encontré el cliente." };
+
+  await supabase.from("agenda_viajes").update({ cliente_id: destino }).eq("cliente_id", origen);
+  await supabase.from("agenda_empresa_alias").update({ cliente_id: destino }).eq("cliente_id", origen);
+  await supabase
+    .from("agenda_empresa_alias")
+    .upsert({ texto: normalizar(o.nombre), cliente_id: destino }, { onConflict: "texto" });
+  // Plantas, pasajeros y tarifas: si chocan con uno igual del otro cliente, se quedan y se borran con el cliente
+  for (const tabla of ["agenda_sedes", "agenda_pasajeros", "agenda_tarifas"]) {
+    const { error } = await supabase.from(tabla).update({ cliente_id: destino }).eq("cliente_id", origen);
+    if (error) {
+      const { data: filas } = await supabase.from(tabla).select("id").eq("cliente_id", origen);
+      for (const r of filas || []) await supabase.from(tabla).update({ cliente_id: destino }).eq("id", r.id);
+    }
+  }
+  const { error } = await supabase.from("agenda_clientes").delete().eq("id", origen);
+  if (error) return { error: errorDb(error, "") };
+  revalidar();
+  redirect(`/agenda/clientes/${destino}`);
+}
+
+/** Elimina un cliente. Sus viajes quedan (con la empresa escrita), sin vincular. */
+export async function eliminarCliente(f: FormData) {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return;
+  const id = String(f.get("id"));
+  await supabase.from("agenda_clientes").delete().eq("id", id);
+  revalidar();
+  redirect("/agenda/clientes");
 }

@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { esAdminRol, perfilActual } from "@/lib/permisos";
-import { texto } from "@/lib/agenda";
+import { esTipoCliente, texto } from "@/lib/agenda";
 import {
   ESTADOS,
   buscarChofer,
@@ -302,4 +302,60 @@ export async function vincularEmpresas(pares: { texto: string; cliente_id: strin
   }
   revalidar();
   return { success: `${validos.length} vinculadas.` };
+}
+
+export type PlanCliente = {
+  accion: "crear" | "vincular" | "nada";
+  cliente_id?: string;
+  nombre: string;
+  tipo: string;
+  variantes: string[];
+};
+
+/**
+ * Antes de importar: crea los clientes que faltan y recuerda cómo se escribió
+ * cada empresa en la planilla, para que los viajes queden vinculados.
+ */
+export async function prepararClientes(plan: PlanCliente[]): Promise<Estado & { creados?: number }> {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede hacer esto." };
+  const { data: cs, error } = await supabase.from("agenda_clientes").select("id, nombre");
+  if (error) return { error: errorDb(error) };
+  const existentes = new Map((cs || []).map((c) => [normalizar(c.nombre), c.id as string]));
+  let creados = 0;
+  const alias: { texto: string; cliente_id: string }[] = [];
+  for (const p of plan) {
+    if (p.accion === "nada" || !p.variantes.length) continue;
+    let id = p.accion === "vincular" ? p.cliente_id ?? null : null;
+    if (p.accion === "crear") {
+      const nombre = (p.nombre || "").trim();
+      if (!nombre) continue;
+      id = existentes.get(normalizar(nombre)) ?? null;
+      if (!id) {
+        const { data, error: e } = await supabase
+          .from("agenda_clientes")
+          .insert({ nombre, tipo: esTipoCliente(p.tipo) ? p.tipo : "industrial" })
+          .select("id")
+          .single();
+        if (e) return { error: errorDb(e) };
+        id = data.id as string;
+        existentes.set(normalizar(nombre), id);
+        creados++;
+      }
+    }
+    if (!id) continue;
+    for (const v of p.variantes) alias.push({ texto: normalizar(v), cliente_id: id });
+  }
+  const unicos = Array.from(new Map(alias.map((a) => [a.texto, a])).values());
+  for (let i = 0; i < unicos.length; i += 500) {
+    const { error: e } = await supabase.from("agenda_empresa_alias").upsert(unicos.slice(i, i + 500), { onConflict: "texto" });
+    if (e) return { error: errorDb(e) };
+  }
+  // Viajes ya cargados con esas empresas, sin cliente: se vinculan
+  for (const p of plan) {
+    const id = unicos.find((a) => p.variantes.some((v) => normalizar(v) === a.texto))?.cliente_id;
+    if (!id || p.accion === "nada") continue;
+    await supabase.from("agenda_viajes").update({ cliente_id: id }).in("empresa", p.variantes).is("cliente_id", null);
+  }
+  return { creados };
 }
