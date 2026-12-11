@@ -15,8 +15,8 @@ import {
   normalizar,
   type FilaPlanilla,
 } from "@/lib/viajes";
-import { importarTarifarioDe } from "../../tarifas/actions";
-import { importarViajes, prepararClientes, terminarImportacion, type FilaImportarViaje, type PlanCliente } from "../actions";
+import { importarTarifarioDe } from "../tarifas/actions";
+import { importarViajes, prepararClientes, terminarImportacion, type FilaImportarViaje, type PlanCliente } from "../viajes/actions";
 
 type Tarifario = { hoja: string; cliente: string; filas: FilaTarifa[] };
 type Leido = { viajes: FilaImportarViaje[]; dias: number; hoja: string; archivo: string; tarifarios: Tarifario[] };

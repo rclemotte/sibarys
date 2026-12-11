@@ -94,7 +94,7 @@ export default async function ViajesPage({
         <Link href={`/agenda/viajes/nuevo?fecha=${fecha}`} className="btn-primary">
           <Plus size={20} strokeWidth={2.6} /> Nuevo viaje
         </Link>
-        <Link href="/agenda/viajes/importar" className="btn-ghost">
+        <Link href="/agenda/importar" className="btn-ghost">
           <FileUp size={20} strokeWidth={2.4} /> Importar planilla
         </Link>
         {activos.length ? <CopiarDia fecha={fecha} /> : null}
