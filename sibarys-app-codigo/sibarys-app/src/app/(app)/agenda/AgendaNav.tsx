@@ -5,7 +5,6 @@ export const AGENDA_TABS = [
   { href: "/agenda/clientes", label: "Clientes" },
   { href: "/agenda/pasajeros", label: "Pasajeros" },
   { href: "/agenda/tarifas", label: "Tarifario" },
-  { href: "/agenda/importar", label: "Importar planilla" },
 ];
 
 /** Chips de Agenda en el celular (en la compu están en la barra lateral). */

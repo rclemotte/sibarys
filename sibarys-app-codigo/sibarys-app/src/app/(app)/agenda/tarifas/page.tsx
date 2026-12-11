@@ -7,8 +7,6 @@ import Aviso from "@/components/ui/Aviso";
 import AgendaNav from "../AgendaNav";
 import ElegirCliente from "./ElegirCliente";
 import RutaForm from "./RutaForm";
-import Link from "next/link";
-import { FileUp } from "lucide-react";
 import { eliminarRuta } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -43,9 +41,7 @@ export default async function TarifasPage({ searchParams }: { searchParams: { cl
 
       <div className="flex flex-wrap gap-2">
         <RutaForm clienteId={cliente?.id ?? null} />
-        <Link href="/agenda/importar" className="btn-ghost">
-          <FileUp size={19} /> Importar planilla
-        </Link>
+
       </div>
 
       <form action="/agenda/tarifas" className="flex gap-2">

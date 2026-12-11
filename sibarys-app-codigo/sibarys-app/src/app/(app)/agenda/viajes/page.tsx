@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays, Car, Database, FileUp, Plus, UserRound } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, Car, Database, Plus, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { ESTADOS, LISTA_ESTADOS, esEstado, esFecha, fechaLarga, horaCorta, hoyPy, normalizar, type Viaje } from "@/lib/viajes";
 import Encabezado from "@/components/ui/Encabezado";
@@ -93,9 +93,6 @@ export default async function ViajesPage({
       <div className="flex flex-wrap gap-2">
         <Link href={`/agenda/viajes/nuevo?fecha=${fecha}`} className="btn-primary">
           <Plus size={20} strokeWidth={2.6} /> Nuevo viaje
-        </Link>
-        <Link href="/agenda/importar" className="btn-ghost">
-          <FileUp size={20} strokeWidth={2.4} /> Importar planilla
         </Link>
         {activos.length ? <CopiarDia fecha={fecha} /> : null}
         {activos.length ? <MensajesChoferes fecha={fecha} viajes={activos} /> : null}
