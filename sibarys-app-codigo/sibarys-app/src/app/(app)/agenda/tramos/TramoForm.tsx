@@ -15,7 +15,7 @@ function Guardar({ nuevo }: { nuevo: boolean }) {
   );
 }
 
-/** Alta o edición de un tramo: cliente, nombre, planta y precio por viaje. */
+/** Alta o edición de un tramo: cliente, nombre y planta. El precio va en el Tarifario. */
 export default function TramoForm({
   tramo,
   clientes,
@@ -61,24 +61,14 @@ export default function TramoForm({
             ))}
           </select>
         </label>
-        <div className="grid grid-cols-[1fr_auto] gap-2">
-          <label className="block">
-            <span className="label">Precio por viaje (opcional)</span>
-            <input name="precio" inputMode="decimal" className="field" defaultValue={tramo?.precio ?? ""} />
-          </label>
-          <label className="block">
-            <span className="label">Moneda</span>
-            <select name="moneda" className="field" defaultValue={tramo?.moneda ?? "PYG"}>
-              <option value="PYG">₲</option>
-              <option value="USD">US$</option>
-            </select>
-          </label>
-        </div>
       </div>
       <label className="block">
         <span className="label">Descripción</span>
         <input name="descripcion" className="field" defaultValue={tramo?.descripcion ?? ""} placeholder="Ej. Zona San Lorenzo – Fernando de la Mora" />
       </label>
+      <p className="text-xs font-semibold text-suave">
+        El precio del tramo se carga en el Tarifario del cliente (origen: el nombre del tramo).
+      </p>
       <Mensaje estado={estado} />
       <Guardar nuevo={!tramo} />
     </form>

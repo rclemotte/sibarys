@@ -27,13 +27,6 @@ function revalidar() {
   revalidatePath("/agenda", "layout");
 }
 
-function numero(v: FormDataEntryValue | null): number | null {
-  const s = String(v ?? "").replace(/\./g, "").replace(",", ".").trim();
-  if (!s) return null;
-  const n = Number(s);
-  return Number.isFinite(n) && n >= 0 ? n : null;
-}
-
 /* -------------------------------- Tramos -------------------------------- */
 
 export async function guardarTramo(_prev: Estado, f: FormData): Promise<Estado> {
@@ -45,8 +38,6 @@ export async function guardarTramo(_prev: Estado, f: FormData): Promise<Estado> 
     nombre: texto(f.get("nombre")),
     sede_id: texto(f.get("sede_id")),
     descripcion: texto(f.get("descripcion")),
-    precio: numero(f.get("precio")),
-    moneda: f.get("moneda") === "USD" ? "USD" : "PYG",
   };
   if (!d.cliente_id) return { error: "Elegí el cliente." };
   if (!d.nombre) return { error: "Poné un nombre al tramo. Ej. Tramo 1" };
