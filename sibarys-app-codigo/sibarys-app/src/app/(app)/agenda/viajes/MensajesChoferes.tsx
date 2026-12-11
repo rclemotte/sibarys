@@ -29,7 +29,8 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
       ].filter(Boolean);
       return partes.join("\n");
     });
-    return `Hola ${nombre.split(" ")[0]}, tus viajes del ${fechaLarga(fecha).toLowerCase()}:\n\n${lineas.join("\n\n")}`;
+    const pila = nombre.split(" ")[0].toLowerCase();
+    return `Hola ${pila.charAt(0).toUpperCase() + pila.slice(1)}, tus viajes del ${fechaLarga(fecha).toLowerCase()}:\n\n${lineas.join("\n\n")}`;
   }
 
   async function copiar(nombre: string, vs: Viaje[]) {
