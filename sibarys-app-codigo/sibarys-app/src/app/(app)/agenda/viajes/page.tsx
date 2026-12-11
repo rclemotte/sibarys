@@ -12,6 +12,7 @@ import SelectorFecha from "./SelectorFecha";
 import EstadoRapido from "./EstadoRapido";
 import CopiarDia from "./CopiarDia";
 import MensajesChoferes from "./MensajesChoferes";
+import GenerarViajes from "../tramos/GenerarViajes";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,7 @@ export default async function ViajesPage({
         <Link href={`/agenda/viajes/nuevo?fecha=${fecha}`} className="btn-primary">
           <Plus size={20} strokeWidth={2.6} /> Nuevo viaje
         </Link>
+        <GenerarViajes hoy={fecha} fecha={fecha} />
         {activos.length ? <CopiarDia fecha={fecha} /> : null}
         {activos.length ? <MensajesChoferes fecha={fecha} viajes={activos} /> : null}
       </div>

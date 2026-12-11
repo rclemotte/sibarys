@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { TIPOS_CLIENTE, type PasajeroAgenda, type SedeAgenda, type TipoCliente } from "@/lib/agenda";
+import type { OpcionParada } from "@/lib/tramos";
 import { guardarPasajero, type Estado } from "../actions";
 import Mensaje from "../Mensaje";
 
@@ -21,12 +22,15 @@ export default function PasajeroForm({
   tipo,
   sedes,
   pasajero,
+  paradas = [],
 }: {
   clienteId: string;
   tipo: TipoCliente;
   sedes: SedeAgenda[];
   pasajero?: PasajeroAgenda;
+  paradas?: OpcionParada[];
 }) {
+  const tramos = Array.from(new Set(paradas.map((p) => p.tramo)));
   const t = TIPOS_CLIENTE[tipo];
   const [estado, accion] = useFormState<Estado, FormData>(guardarPasajero, {});
   const ref = useRef<HTMLFormElement>(null);
@@ -90,7 +94,27 @@ export default function PasajeroForm({
         </label>
       </div>
       {tipo === "industrial" ? (
-        <p className="text-xs font-semibold text-suave">La parada se asigna cuando estén cargados los tramos del cliente.</p>
+        paradas.length ? (
+          <label className="block sm:max-w-md">
+            <span className="label">Parada del tramo</span>
+            <select name="parada_id" className="field" defaultValue={pasajero?.parada_id ?? ""}>
+              <option value="">Sin parada</option>
+              {tramos.map((t) => (
+                <optgroup key={t} label={t}>
+                  {paradas
+                    .filter((p) => p.tramo === t)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nombre}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p className="text-xs font-semibold text-suave">La parada se elige cuando el cliente tenga tramos cargados (Agenda → Tramos y horarios).</p>
+        )
       ) : null}
       <Mensaje estado={estado} />
       <Guardar nuevo={!pasajero} />

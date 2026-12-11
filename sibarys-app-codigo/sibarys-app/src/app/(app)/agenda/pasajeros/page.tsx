@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Building2, Database } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { TIPOS_CLIENTE, type ClienteAgenda, type PasajeroAgenda, type SedeAgenda } from "@/lib/agenda";
+import { TIPOS_CLIENTE, paradasDelCliente, type ClienteAgenda, type PasajeroAgenda, type SedeAgenda } from "@/lib/agenda";
 import Encabezado from "@/components/ui/Encabezado";
 import Aviso from "@/components/ui/Aviso";
 import Vacio from "@/components/ui/Vacio";
@@ -21,11 +21,14 @@ export default async function PasajerosPage({ searchParams }: { searchParams: { 
 
   let sedes: SedeAgenda[] = [];
   let pasajeros: PasajeroAgenda[] = [];
+  let paradas: Awaited<ReturnType<typeof paradasDelCliente>> = [];
   if (cliente) {
-    const [s, p] = await Promise.all([
+    const [s, p, pr] = await Promise.all([
       supabase.from("agenda_sedes").select("*").eq("cliente_id", cliente.id).order("nombre"),
       supabase.from("agenda_pasajeros").select("*").eq("cliente_id", cliente.id).order("nombre"),
+      cliente.tipo === "industrial" ? paradasDelCliente(supabase, cliente.id) : Promise.resolve([]),
     ]);
+    paradas = pr;
     sedes = (s.data || []) as SedeAgenda[];
     pasajeros = (p.data || []) as PasajeroAgenda[];
   }
@@ -74,7 +77,7 @@ export default async function PasajerosPage({ searchParams }: { searchParams: { 
           <div className="grid gap-5 lg:grid-cols-2">
             <section className="space-y-2">
               <h2 className="px-1 font-display text-lg font-extrabold">Agregar pasajero</h2>
-              <PasajeroForm clienteId={cliente.id} tipo={cliente.tipo} sedes={sedes} />
+              <PasajeroForm clienteId={cliente.id} tipo={cliente.tipo} sedes={sedes} paradas={paradas} />
             </section>
             <section className="space-y-2">
               <h2 className="px-1 font-display text-lg font-extrabold">Carga masiva</h2>

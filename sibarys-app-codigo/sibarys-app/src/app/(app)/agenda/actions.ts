@@ -111,7 +111,7 @@ function datosPasajero(f: FormData) {
     nombre: texto(f.get("nombre")),
     cedula: normalizarCedula(f.get("cedula")),
   };
-  for (const k of ["telefono", "sede_id", "turno", "direccion", "ubicacion", "notas"])
+  for (const k of ["telefono", "sede_id", "turno", "direccion", "ubicacion", "notas", "parada_id"])
     if (f.has(k)) d[k] = texto(f.get(k));
   return d as { nombre: string | null; cedula: string | null } & Record<string, string | null>;
 }

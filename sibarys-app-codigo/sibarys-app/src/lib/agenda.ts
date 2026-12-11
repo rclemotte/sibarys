@@ -36,6 +36,7 @@ export type PasajeroAgenda = {
   direccion: string | null;
   ubicacion: string | null;
   notas: string | null;
+  parada_id?: string | null;
   activo: boolean;
 };
 
@@ -125,4 +126,24 @@ export function linkMapa(ubicacion: string | null, direccion?: string | null): s
   const q = u || (direccion || "").trim();
   if (!q) return null;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}
+
+/** Paradas de los tramos de un cliente, para elegir la de cada pasajero. */
+export async function paradasDelCliente(
+  supabase: { from: (t: string) => any },
+  clienteId: string
+): Promise<{ id: string; nombre: string; tramo: string }[]> {
+  const { data: ts, error } = await supabase.from("agenda_tramos").select("id, nombre").eq("cliente_id", clienteId).order("nombre");
+  if (error || !ts?.length) return [];
+  const nombres = new Map<string, string>((ts as { id: string; nombre: string }[]).map((t) => [t.id, t.nombre]));
+  const { data: ps } = await supabase
+    .from("agenda_tramo_paradas")
+    .select("id, nombre, tramo_id, orden")
+    .in("tramo_id", Array.from(nombres.keys()))
+    .order("orden");
+  return ((ps || []) as { id: string; nombre: string; tramo_id: string }[]).map((p) => ({
+    id: p.id,
+    nombre: p.nombre,
+    tramo: nombres.get(p.tramo_id) ?? "",
+  }));
 }
