@@ -88,3 +88,11 @@ h1, h2, h3 {
 .sin-barra::-webkit-scrollbar {
   display: none;
 }
+
+/* Agenda: viaje sin asignar, titila para que no pase desapercibido */
+@keyframes titilar {
+  0%, 55% { opacity: 1; }
+  70%, 90% { opacity: 0.15; }
+  100% { opacity: 1; }
+}
+.titila { animation: titilar 1.1s ease-in-out infinite; }

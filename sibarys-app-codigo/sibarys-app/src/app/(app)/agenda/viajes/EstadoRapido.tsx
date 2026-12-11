@@ -16,7 +16,9 @@ export default function EstadoRapido({ id, estado }: { id: string; estado: Estad
         defaultValue={estado}
         onChange={() => form.current?.requestSubmit()}
         aria-label="Estado del viaje"
-        className={`min-h-[36px] w-full cursor-pointer rounded-xl border-0 px-2.5 py-1 text-xs font-extrabold lg:w-auto ${TONOS[ESTADOS[estado].tono]}`}
+        className={`min-h-[36px] w-full cursor-pointer rounded-xl border-0 px-2.5 py-1 text-xs font-extrabold lg:w-auto ${
+          estado === "pendiente" ? "titila bg-alerta text-white" : estado === "cancelado" ? "bg-error text-white" : TONOS[ESTADOS[estado].tono]
+        }`}
       >
         {LISTA_ESTADOS.map((e) => (
           <option key={e.valor} value={e.valor}>

@@ -12,6 +12,7 @@ import SelectorFecha from "./SelectorFecha";
 import EstadoRapido from "./EstadoRapido";
 import CopiarDia from "./CopiarDia";
 import MensajesChoferes from "./MensajesChoferes";
+import CopiarViaje from "./CopiarViaje";
 import GenerarViajes from "../tramos/GenerarViajes";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +61,9 @@ export default async function ViajesPage({
       (!filtroEstado || v.estado === filtroEstado) &&
       (!q || normalizar(`${v.empresa} ${v.conductor} ${v.movil} ${v.pasajeros} ${v.desde} ${v.hasta}`).includes(q))
   );
+  // Cancelados al final: quedan como registro, pero fuera de la agenda del día
+  viajes.sort((a, b) => Number(a.estado === "cancelado") - Number(b.estado === "cancelado"));
+  const primerCancelado = viajes.findIndex((v) => v.estado === "cancelado");
   const alertas = cruces(todos);
   const activos = todos.filter((v) => v.estado !== "cancelado");
   const sinAsignar = activos.filter((v) => v.estado === "pendiente").length;
@@ -150,8 +154,17 @@ export default async function ViajesPage({
                 </tr>
               </thead>
               <tbody>
-                {viajes.map((v) => (
-                  <tr key={v.id} className={`border-b border-linea/70 align-top last:border-0 ${v.estado === "cancelado" ? "opacity-50" : ""}`}>
+                {viajes.map((v, i) => (
+                  <Fila key={v.id} separador={i === primerCancelado} cancelados={viajes.length - primerCancelado}>
+                  <tr
+                    className={`border-b border-linea/70 align-top last:border-0 ${
+                      v.estado === "cancelado"
+                        ? "bg-error-suave/60 text-error line-through decoration-error/40"
+                        : v.estado === "pendiente"
+                          ? "bg-alerta-suave/70"
+                          : ""
+                    }`}
+                  >
                     <td className="whitespace-nowrap px-3 py-2.5">
                       <Link href={`/agenda/viajes/${v.id}`} className="font-display text-base font-extrabold text-tinta hover:text-brand">
                         {horaCorta(v.hora)}
@@ -159,8 +172,8 @@ export default async function ViajesPage({
                     </td>
                     <td className="px-3 py-2.5 font-extrabold">{v.empresa ?? "—"}</td>
                     <td className="px-3 py-2.5">
-                      {v.conductor ?? <span className="font-extrabold text-alerta">Sin asignar</span>}
-                      {alertas.has(v.id) ? (
+                      {v.conductor ?? (v.estado === "cancelado" ? "—" : <SinAsignar />)}
+                      {alertas.has(v.id) && v.estado !== "cancelado" ? (
                         <span className="mt-0.5 flex items-center gap-1 text-xs font-bold text-error">
                           <AlertTriangle size={13} /> {alertas.get(v.id)}
                         </span>
@@ -178,10 +191,14 @@ export default async function ViajesPage({
                       {v.hasta ?? "—"}
                       {v.espera ? <span className="block text-xs text-suave">Espera: {v.espera}</span> : null}
                     </td>
-                    <td className="px-3 py-2.5">
-                      <EstadoRapido id={v.id} estado={v.estado} />
+                    <td className="px-3 py-2.5 no-underline">
+                      <div className="flex flex-col items-start gap-1.5">
+                        <EstadoRapido id={v.id} estado={v.estado} />
+                        {v.conductor && v.estado === "asignado" ? <CopiarViaje viaje={v} /> : null}
+                      </div>
                     </td>
                   </tr>
+                  </Fila>
                 ))}
               </tbody>
             </table>
@@ -189,8 +206,18 @@ export default async function ViajesPage({
 
           {/* Celular: tarjetas */}
           <ul className="space-y-3 lg:hidden">
-            {viajes.map((v) => (
-              <li key={v.id} className={`card space-y-2 p-4 ${v.estado === "cancelado" ? "opacity-60" : ""}`}>
+            {viajes.map((v, i) => (
+              <li
+                key={v.id}
+                className={`card space-y-2 p-4 ${
+                  v.estado === "cancelado" ? "bg-error-suave text-error" : v.estado === "pendiente" ? "bg-alerta-suave ring-2 ring-alerta" : ""
+                } ${i === primerCancelado ? "mt-8" : ""}`}
+              >
+                {i === primerCancelado ? (
+                  <p className="-mt-1 text-xs font-extrabold uppercase tracking-wide text-error">
+                    Cancelados · quedan como registro
+                  </p>
+                ) : null}
                 <Link href={`/agenda/viajes/${v.id}`} className="block space-y-1.5">
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-display text-2xl font-extrabold leading-none">{horaCorta(v.hora)}</span>
@@ -204,7 +231,7 @@ export default async function ViajesPage({
                   <span className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                     <span className="inline-flex items-center gap-1">
                       <UserRound size={15} className="text-brand" />
-                      {v.conductor ?? <span className="font-extrabold text-alerta">Sin asignar</span>}
+                      {v.conductor ?? (v.estado === "cancelado" ? "—" : <SinAsignar />)}
                     </span>
                     {v.movil ? (
                       <span className="inline-flex items-center gap-1">
@@ -212,18 +239,44 @@ export default async function ViajesPage({
                       </span>
                     ) : null}
                   </span>
-                  {alertas.has(v.id) ? (
+                  {alertas.has(v.id) && v.estado !== "cancelado" ? (
                     <span className="flex items-center gap-1 text-xs font-bold text-error">
                       <AlertTriangle size={13} /> {alertas.get(v.id)}
                     </span>
                   ) : null}
                 </Link>
-                <EstadoRapido id={v.id} estado={v.estado} />
+                <div className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <EstadoRapido id={v.id} estado={v.estado} />
+                  </div>
+                  {v.conductor && v.estado === "asignado" ? <CopiarViaje viaje={v} /> : null}
+                </div>
               </li>
             ))}
           </ul>
         </>
       )}
     </div>
+  );
+}
+
+/** Cartel de "sin asignar" que titila para que no pase desapercibido. */
+function SinAsignar() {
+  return <span className="titila inline-block rounded-lg bg-alerta px-2 py-0.5 text-xs font-extrabold uppercase text-white">Sin asignar</span>;
+}
+
+/** Antes del primer cancelado, una fila que separa: quedan como registro. */
+function Fila({ separador, cancelados, children }: { separador: boolean; cancelados: number; children: React.ReactNode }) {
+  return (
+    <>
+      {separador ? (
+        <tr>
+          <td colSpan={8} className="bg-error-suave px-3 py-2 text-xs font-extrabold uppercase tracking-wide text-error">
+            Cancelados ({cancelados}) · quedan como registro, fuera de la agenda del día
+          </td>
+        </tr>
+      ) : null}
+      {children}
+    </>
   );
 }

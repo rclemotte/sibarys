@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, MessageCircle } from "lucide-react";
-import { fechaLarga, horaCorta, type Viaje } from "@/lib/viajes";
+import { fechaLarga, horaCorta, lineaViaje, saludo, type Viaje } from "@/lib/viajes";
 
 /** Texto de los viajes del día de cada conductor, listo para pegar en WhatsApp. */
 export default function MensajesChoferes({ fecha, viajes }: { fecha: string; viajes: Viaje[] }) {
@@ -18,19 +18,7 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
   const lista = Array.from(porConductor.entries()).sort(([a], [b]) => a.localeCompare(b));
 
   function texto(nombre: string, vs: Viaje[]) {
-    const lineas = vs.map((v) => {
-      const partes = [
-        `*${horaCorta(v.hora)}* ${v.empresa ?? ""}`.trim(),
-        v.pasajeros ? `Pax: ${v.pasajeros}` : null,
-        `${v.desde ?? "—"} → ${v.hasta ?? "—"}`,
-        v.movil ? `Móvil: ${v.movil}` : null,
-        v.espera ? `Espera: ${v.espera}` : null,
-        v.notas ? v.notas : null,
-      ].filter(Boolean);
-      return partes.join("\n");
-    });
-    const pila = nombre.split(" ")[0].toLowerCase();
-    return `Hola ${pila.charAt(0).toUpperCase() + pila.slice(1)}, tus viajes del ${fechaLarga(fecha).toLowerCase()}:\n\n${lineas.join("\n\n")}`;
+    return `${saludo(nombre)}, tus viajes del ${fechaLarga(fecha).toLowerCase()}:\n\n${vs.map(lineaViaje).join("\n\n")}\n\nPor favor confirmá que los recibiste 👍`;
   }
 
   async function copiar(nombre: string, vs: Viaje[]) {
@@ -42,14 +30,20 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
   if (!abierto)
     return (
       <button type="button" className="btn-ghost" onClick={() => setAbierto(true)} disabled={!lista.length}>
-        <MessageCircle size={19} strokeWidth={2.4} /> Mensajes a choferes
+        <MessageCircle size={19} strokeWidth={2.4} /> Viajes del día por conductor
       </button>
     );
 
   return (
     <div className="card w-full space-y-3 p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-display text-lg font-extrabold">Viajes de cada conductor</p>
+        <div>
+          <p className="font-display text-lg font-extrabold">Todos los viajes del día, por conductor</p>
+          <p className="text-sm font-semibold text-suave">
+            &quot;Copiar mensaje&quot; copia el texto con <b>todos</b> los viajes del día de ese conductor; después se pega en su WhatsApp.
+            Para pasar un traslado a la vez, usá el botón <b>WhatsApp</b> de cada viaje en la lista.
+          </p>
+        </div>
         <button type="button" className="btn-chico bg-neutro-suave text-suave" onClick={() => setAbierto(false)}>
           Cerrar
         </button>
@@ -64,7 +58,7 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
               </span>
             </span>
             <button type="button" className="btn-chico shrink-0 bg-brand-suave text-brand-dark" onClick={() => copiar(nombre, vs)}>
-              {copiado === nombre ? <Check size={16} /> : <Copy size={16} />} {copiado === nombre ? "Copiado" : "Copiar"}
+              {copiado === nombre ? <Check size={16} /> : <Copy size={16} />} {copiado === nombre ? "¡Copiado! Pegalo en WhatsApp" : "Copiar mensaje"}
             </button>
           </li>
         ))}

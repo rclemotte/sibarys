@@ -27,7 +27,7 @@ export const ESTADOS: Record<EstadoViaje, { nombre: string; tono: Tono }> = {
   asignado: { nombre: "Asignado", tono: "marca" },
   en_curso: { nombre: "En curso", tono: "oro" },
   finalizado: { nombre: "Finalizado", tono: "ok" },
-  cancelado: { nombre: "Cancelado", tono: "neutro" },
+  cancelado: { nombre: "Cancelado", tono: "error" },
 };
 
 export const LISTA_ESTADOS = Object.entries(ESTADOS).map(([valor, e]) => ({ valor: valor as EstadoViaje, ...e }));
@@ -345,4 +345,28 @@ export function agruparEmpresas(empresas: { texto: string; n: number }[]): Grupo
     const variantes = Array.from(g.variantes.entries()).sort((a, b) => b[1] - a[1]);
     return { nombre: nombreCliente(variantes[0][0]), clave: g.clave, viajes: g.n, variantes: variantes.map(([v]) => v) };
   });
+}
+
+/** Texto de WhatsApp de un viaje (o varios) para el conductor. */
+export function lineaViaje(v: Viaje): string {
+  return [
+    `*${horaCorta(v.hora)}* ${v.empresa ?? ""}`.trim(),
+    v.pasajeros ? `Pax: ${v.pasajeros}` : null,
+    `${v.desde ?? "—"} → ${v.hasta ?? "—"}`,
+    v.movil ? `Móvil: ${v.movil}` : null,
+    v.espera ? `Espera: ${v.espera}` : null,
+    v.notas ? v.notas : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+export function saludo(conductor: string | null): string {
+  const pila = (conductor ?? "").trim().split(" ")[0].toLowerCase();
+  return pila ? `Hola ${pila.charAt(0).toUpperCase() + pila.slice(1)}` : "Hola";
+}
+
+/** Un solo traslado, para mandarlo de a uno. */
+export function mensajeViaje(v: Viaje): string {
+  return `${saludo(v.conductor)}, te paso un traslado para el ${fechaLarga(v.fecha).toLowerCase()}:\n\n${lineaViaje(v)}\n\nPor favor confirmá que lo recibiste 👍`;
 }
