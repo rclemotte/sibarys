@@ -74,7 +74,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
       { href: "/agenda/pasajeros", label: "Pasajeros", icono: UserRound },
       { href: "/agenda/tramos", label: "Tramos y horarios", icono: Route },
       { href: "/agenda/tarifas", label: "Tarifario", icono: CircleDollarSign },
-      { href: "/agenda/reportes", label: "Reportes", icono: BarChart3, pronto: true },
+      { href: "/agenda/reportes", label: "Reportes", icono: BarChart3 },
     ],
   },
   {
