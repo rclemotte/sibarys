@@ -232,7 +232,7 @@ export default async function TramoPage({ params }: { params: { id: string } }) 
           <summary className="cursor-pointer font-bold text-error">Eliminar tramo</summary>
           <form action={eliminarTramo} className="mt-2 flex flex-wrap items-center gap-2">
             <input type="hidden" name="id" value={tramo.id} />
-            <span className="font-semibold text-suave">Se borran sus paradas y horarios. Los viajes ya generados quedan.</span>
+            <span className="font-semibold text-suave">Se borran sus paradas y horarios. Los traslados ya generados quedan.</span>
             <button className="btn-chico bg-error-suave text-error">Sí, eliminar</button>
           </form>
         </details>

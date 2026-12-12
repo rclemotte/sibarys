@@ -29,7 +29,7 @@ export default function CopiarDia({ fecha }: { fecha: string }) {
     <form action={accion} className="card flex w-full flex-wrap items-end gap-3 p-4">
       <input type="hidden" name="desde" value={fecha} />
       <label className="block">
-        <span className="label">Copiar los viajes de este día al</span>
+        <span className="label">Copiar los traslados de este día al</span>
         <input type="date" name="hasta" className="field" defaultValue={sumarDias(fecha, 1)} required />
       </label>
       <Boton />

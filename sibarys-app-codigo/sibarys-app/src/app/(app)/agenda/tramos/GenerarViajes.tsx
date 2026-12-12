@@ -26,7 +26,7 @@ export default function GenerarViajes({ hoy, tramoId, fecha }: { hoy: string; tr
       <form action={accion} className="contents">
         <input type="hidden" name="desde" value={fecha} />
         <input type="hidden" name="hasta" value={fecha} />
-        <Boton texto="Viajes de tramos" clase="btn-ghost" />
+        <Boton texto="Traslados de tramos" clase="btn-ghost" />
         {estado.error || estado.success ? (
           <div className="w-full">
             <Mensaje estado={estado} />
@@ -38,9 +38,9 @@ export default function GenerarViajes({ hoy, tramoId, fecha }: { hoy: string; tr
     <form action={accion} className="card space-y-3">
       {tramoId ? <input type="hidden" name="tramo_id" value={tramoId} /> : null}
       <div>
-        <p className="font-display text-lg font-extrabold">Generar viajes</p>
+        <p className="font-display text-lg font-extrabold">Generar traslados</p>
         <p className="text-sm font-semibold text-suave">
-          Crea en la agenda los viajes de {tramoId ? "este tramo" : "todos los tramos"} según sus horarios y días, con su
+          Crea en la agenda los traslados de {tramoId ? "este tramo" : "todos los tramos"} según sus horarios y días, con su
           conductor y móvil. Los que ya estaban no se repiten.
         </p>
       </div>

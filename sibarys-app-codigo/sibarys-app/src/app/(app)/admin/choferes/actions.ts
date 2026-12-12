@@ -210,3 +210,14 @@ export async function guardarPermisos(formData: FormData) {
   await supabase.from("perfiles").update(cambios).eq("id", id);
   revalidatePath("/admin/choferes");
 }
+
+/** Teléfono del conductor (para mandarle los traslados por WhatsApp desde la agenda). */
+export async function guardarTelefono(formData: FormData) {
+  const { supabase, yo, ok } = await gestor();
+  if (!ok || !yo) return;
+  const id = String(formData.get("id"));
+  if (!puedeTocar(yo, await rolDe(supabase, id)) && id !== yo.id) return;
+  const tel = String(formData.get("telefono") || "").trim();
+  await supabase.from("perfiles").update({ telefono: tel || null }).eq("id", id);
+  revalidatePath("/admin/choferes");
+}

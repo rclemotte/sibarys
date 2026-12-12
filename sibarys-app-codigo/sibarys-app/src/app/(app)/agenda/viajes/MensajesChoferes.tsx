@@ -18,7 +18,7 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
   const lista = Array.from(porConductor.entries()).sort(([a], [b]) => a.localeCompare(b));
 
   function texto(nombre: string, vs: Viaje[]) {
-    return `${saludo(nombre)}, tus viajes del ${fechaLarga(fecha).toLowerCase()}:\n\n${vs.map(lineaViaje).join("\n\n")}\n\nPor favor confirmá que los recibiste 👍`;
+    return `${saludo(nombre)}, tus traslados del ${fechaLarga(fecha).toLowerCase()}:\n\n${vs.map(lineaViaje).join("\n\n")}\n\nPor favor confirmá que los recibiste 👍`;
   }
 
   async function copiar(nombre: string, vs: Viaje[]) {
@@ -30,7 +30,7 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
   if (!abierto)
     return (
       <button type="button" className="btn-ghost" onClick={() => setAbierto(true)} disabled={!lista.length}>
-        <MessageCircle size={19} strokeWidth={2.4} /> Viajes del día por conductor
+        <MessageCircle size={19} strokeWidth={2.4} /> Traslados del día por conductor
       </button>
     );
 
@@ -38,10 +38,10 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
     <div className="card w-full space-y-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="font-display text-lg font-extrabold">Todos los viajes del día, por conductor</p>
+          <p className="font-display text-lg font-extrabold">Todos los traslados del día, por conductor</p>
           <p className="text-sm font-semibold text-suave">
-            &quot;Copiar mensaje&quot; copia el texto con <b>todos</b> los viajes del día de ese conductor; después se pega en su WhatsApp.
-            Para pasar un traslado a la vez, usá el botón <b>WhatsApp</b> de cada viaje en la lista.
+            &quot;Copiar mensaje&quot; copia el texto con <b>todos</b> los traslados del día de ese conductor; después se pega en su WhatsApp.
+            Para pasar un traslado a la vez, usá el botón <b>Enviar al chofer</b> de cada traslado en la lista.
           </p>
         </div>
         <button type="button" className="btn-chico bg-neutro-suave text-suave" onClick={() => setAbierto(false)}>
@@ -54,7 +54,7 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
             <span className="min-w-0">
               <span className="block truncate font-extrabold">{nombre}</span>
               <span className="text-xs font-semibold text-suave">
-                {vs.length} {vs.length === 1 ? "viaje" : "viajes"} · {vs.map((v) => horaCorta(v.hora)).join(", ")}
+                {vs.length} {vs.length === 1 ? "traslado" : "traslados"} · {vs.map((v) => horaCorta(v.hora)).join(", ")}
               </span>
             </span>
             <button type="button" className="btn-chico shrink-0 bg-brand-suave text-brand-dark" onClick={() => copiar(nombre, vs)}>

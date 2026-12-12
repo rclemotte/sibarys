@@ -13,7 +13,7 @@ import GenerarViajes from "./GenerarViajes";
 
 export const dynamic = "force-dynamic";
 
-export default async function TramosPage({ searchParams }: { searchParams: { nuevo?: string } }) {
+export default async function TramosPage({ searchParams }: { searchParams: { nuevo?: string; cliente?: string } }) {
   const supabase = createClient();
   const [{ data: ts, error }, { data: hs }, { data: ps }, { data: cs }, { data: ss }, { data: pax }] = await Promise.all([
     supabase.from("agenda_tramos").select("*").order("nombre"),
@@ -23,7 +23,8 @@ export default async function TramosPage({ searchParams }: { searchParams: { nue
     supabase.from("agenda_sedes").select("id, cliente_id, nombre").eq("activo", true).order("nombre"),
     supabase.from("agenda_pasajeros").select("parada_id").eq("activo", true).not("parada_id", "is", null),
   ]);
-  const tramos = (ts || []) as Tramo[];
+  const soloCliente = searchParams.cliente ?? "";
+  const tramos = ((ts || []) as Tramo[]).filter((t) => !soloCliente || t.cliente_id === soloCliente);
   const horarios = (hs || []) as Horario[];
   const clientes = cs || [];
   const nombreCliente = new Map(clientes.map((c) => [c.id, c.nombre]));
@@ -43,7 +44,11 @@ export default async function TramosPage({ searchParams }: { searchParams: { nue
 
   return (
     <div className="space-y-5">
-      <Encabezado titulo="Tramos y horarios" subtitulo="Agenda · recorridos fijos, paradas y horarios" />
+      <Encabezado
+        volver={soloCliente ? `/agenda/clientes/${soloCliente}` : "/agenda/clientes"}
+        titulo="Tramos y horarios"
+        subtitulo={soloCliente ? `${nombreCliente.get(soloCliente) ?? ""} · recorridos fijos, paradas y horarios` : "Recorridos fijos, paradas y horarios"}
+      />
       <AgendaNav />
 
       {error ? (
@@ -57,10 +62,10 @@ export default async function TramosPage({ searchParams }: { searchParams: { nue
       {mostrarForm ? (
         <section>
           <h2 className="mb-2 px-1 font-display text-lg font-extrabold">Nuevo tramo</h2>
-          <TramoForm clientes={opciones} sedes={ss || []} />
+          <TramoForm clientes={opciones} sedes={ss || []} clienteInicial={soloCliente} />
         </section>
       ) : (
-        <Link href="/agenda/tramos?nuevo=1" className="btn-primary w-full sm:w-auto">
+        <Link href={`/agenda/tramos?nuevo=1${soloCliente ? `&cliente=${soloCliente}` : ""}`} className="btn-primary w-full sm:w-auto">
           <Route size={20} strokeWidth={2.6} /> Nuevo tramo
         </Link>
       )}

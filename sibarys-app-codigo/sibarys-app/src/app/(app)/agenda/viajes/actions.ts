@@ -6,7 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 import { esAdminRol, perfilActual } from "@/lib/permisos";
 import { esTipoCliente, texto } from "@/lib/agenda";
 import {
+  DOMICILIO,
   ESTADOS,
+  errorNombrePasajero,
+  nombrePropio,
   buscarChofer,
   buscarVehiculo,
   esEstado,
@@ -56,86 +59,171 @@ function estadoSegunAsignacion(estado: EstadoViaje, asignado: boolean): EstadoVi
 
 export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> {
   const { supabase, yo, ok } = await requireAdmin();
-  if (!ok) return { error: "Solo la administración puede cargar viajes." };
+  if (!ok) return { error: "Solo la administración puede cargar traslados." };
 
   const id = texto(f.get("id"));
   const fecha = String(f.get("fecha") || "");
-  if (!esFecha(fecha)) return { error: "Elegí la fecha del viaje." };
-  const horaTxt = texto(f.get("hora"));
-  const hora = horaTxt ? leerHora(horaTxt) : null;
-  if (horaTxt && !hora) return { error: "La hora no es válida. Ej. 06:10" };
+  if (!esFecha(fecha)) return { error: "Elegí la fecha del traslado." };
+  const hora = leerHora(f.get("hora"));
+  if (!hora) return { error: "Poné la hora del traslado." };
 
-  // Empresa, conductor y móvil se escriben (con sugerencias); si coinciden con
-  // un cliente, chofer o vehículo cargado, quedan vinculados.
-  const empresa = texto(f.get("empresa"));
-  const conductor = texto(f.get("conductor"));
-  const movil = texto(f.get("movil"));
-  const [{ data: cs }, { data: al }, { data: ps }, { data: vs }] = await Promise.all([
-    supabase.from("agenda_clientes").select("id, nombre"),
-    supabase.from("agenda_empresa_alias").select("texto, cliente_id"),
-    supabase.from("perfiles").select("id, nombre_completo").eq("activo", true),
-    supabase.from("vehiculos").select("id, nombre, patente, modelo"),
+  const cliente_id = texto(f.get("cliente_id"));
+  if (!cliente_id) return { error: "Elegí el cliente. Si no existe, primero hay que darlo de alta." };
+  const paxIds = f.getAll("pasajero_id").map(String).filter(Boolean);
+  if (!paxIds.length) return { error: "Agregá al menos un pasajero de la lista del cliente." };
+  const desdeV = String(f.get("desde") || "");
+  const hastaV = String(f.get("hasta") || "");
+  if (!desdeV || !hastaV) return { error: "Elegí desde dónde y hasta dónde." };
+  if (desdeV === hastaV) return { error: "Desde y hasta no pueden ser el mismo lugar." };
+  const chofer_id = texto(f.get("chofer_id"));
+  const vehiculo_id = texto(f.get("vehiculo_id"));
+
+  const lugarId = (v: string) => (v.startsWith("lugar:") ? v.slice(6) : null);
+  const idsLugar = [lugarId(desdeV), lugarId(hastaV)].filter(Boolean) as string[];
+  const [{ data: cli }, { data: paxs }, { data: lugs }, { data: cho }, { data: veh }] = await Promise.all([
+    supabase.from("agenda_clientes").select("id, nombre").eq("id", cliente_id).maybeSingle(),
+    supabase.from("agenda_pasajeros").select("id, nombre, cliente_id").in("id", paxIds),
+    idsLugar.length ? supabase.from("agenda_lugares").select("id, nombre").in("id", idsLugar) : Promise.resolve({ data: [] as { id: string; nombre: string }[] }),
+    chofer_id ? supabase.from("perfiles").select("nombre_completo").eq("id", chofer_id).maybeSingle() : Promise.resolve({ data: null }),
+    vehiculo_id ? supabase.from("vehiculos").select("nombre").eq("id", vehiculo_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const clientes = new Map<string, string>();
-  for (const c of cs || []) clientes.set(normalizar(c.nombre), c.id);
-  for (const a of al || []) clientes.set(normalizar(a.texto), a.cliente_id);
-  const cliente_id = empresa ? clientes.get(normalizar(empresa)) ?? null : null;
-  const chofer_id = buscarChofer(conductor, (ps || []).map((p) => ({ id: p.id, nombre: p.nombre_completo || "" })));
-  const vehiculo_id = buscarVehiculo(movil, (vs || []) as VehiculoRef[]);
+  if (!cli) return { error: "No encontré el cliente." };
+  const pasajeros = paxIds.map((pid) => (paxs || []).find((p) => p.id === pid)).filter(Boolean) as { id: string; nombre: string; cliente_id: string }[];
+  if (pasajeros.length !== paxIds.length || pasajeros.some((p) => p.cliente_id !== cliente_id))
+    return { error: "Los pasajeros tienen que ser del cliente elegido." };
+  const nombreLugar = (v: string) => (v === DOMICILIO ? DOMICILIO : (lugs || []).find((l) => l.id === lugarId(v))?.nombre ?? null);
+  const desde = nombreLugar(desdeV);
+  const hasta = nombreLugar(hastaV);
+  if (!desde || !hasta) return { error: "Elegí los lugares de la lista." };
 
-  const estadoForm = String(f.get("estado") || "pendiente");
-  const estado = estadoSegunAsignacion(esEstado(estadoForm) ? estadoForm : "pendiente", Boolean(conductor || movil));
-
+  const conductor = (cho as { nombre_completo?: string } | null)?.nombre_completo ?? null;
+  const movil = (veh as { nombre?: string } | null)?.nombre ?? null;
   const d = {
     fecha,
     hora,
     cliente_id,
-    empresa,
+    empresa: cli.nombre as string,
     chofer_id,
     conductor,
     vehiculo_id,
     movil,
-    pasajeros: texto(f.get("pasajeros")),
-    desde: texto(f.get("desde")),
-    hasta: texto(f.get("hasta")),
+    pasajeros: pasajeros.map((p) => p.nombre).join(" / "),
+    desde,
+    hasta,
+    desde_lugar_id: lugarId(desdeV),
+    hasta_lugar_id: lugarId(hastaV),
     espera: texto(f.get("espera")),
     notas: texto(f.get("notas")),
-    estado,
+    actualizado_por: yo?.id ?? null,
     actualizado_en: new Date().toISOString(),
   };
-  if (!d.empresa && !d.pasajeros) return { error: "Indicá al menos la empresa o el pasajero." };
+
+  async function guardarPax(viajeId: string) {
+    await supabase.from("agenda_viaje_pasajeros").delete().eq("viaje_id", viajeId);
+    await supabase.from("agenda_viaje_pasajeros").insert(pasajeros.map((p, i) => ({ viaje_id: viajeId, pasajero_id: p.id, orden: i })));
+  }
 
   if (id) {
     const { data: antes } = await supabase.from("agenda_viajes").select("*").eq("id", id).maybeSingle();
-    const { error } = await supabase.from("agenda_viajes").update(d).eq("id", id);
+    if (!antes) return { error: "No encontré el traslado." };
+    const estado = estadoSegunAsignacion(antes.estado as EstadoViaje, Boolean(conductor || movil));
+    const { error } = await supabase.from("agenda_viajes").update({ ...d, estado }).eq("id", id);
     if (error) return { error: errorDb(error) };
-    const cambios: string[] = [];
-    if (antes) {
-      if ((antes.conductor ?? null) !== d.conductor) cambios.push(`Conductor: ${d.conductor ?? "sin asignar"}`);
-      if ((antes.movil ?? null) !== d.movil) cambios.push(`Móvil: ${d.movil ?? "sin asignar"}`);
-      if (antes.estado !== d.estado) cambios.push(`Estado: ${ESTADOS[d.estado].nombre}`);
-      if (antes.fecha !== d.fecha || (antes.hora ?? "").slice(0, 5) !== (d.hora ?? "")) cambios.push("Cambió fecha u hora");
-    }
+    await guardarPax(id);
+    const campos: [string, string | null, string | null][] = [
+      ["Fecha", antes.fecha, d.fecha],
+      ["Hora", (antes.hora ?? "").slice(0, 5) || null, d.hora],
+      ["Cliente", antes.empresa, d.empresa],
+      ["Pasajeros", antes.pasajeros, d.pasajeros],
+      ["Desde", antes.desde, d.desde],
+      ["Hasta", antes.hasta, d.hasta],
+      ["Conductor", antes.conductor, d.conductor],
+      ["Móvil", antes.movil, d.movil],
+      ["Espera", antes.espera, d.espera],
+      ["Otros datos", antes.notas, d.notas],
+    ];
+    const cambios = campos
+      .filter(([, a, b]) => (a ?? "") !== (b ?? ""))
+      .map(([c, a, b]) => `${c}: ${a ?? "—"} → ${b ?? "—"}`);
+    if (antes.estado !== estado) cambios.push(`Estado: ${ESTADOS[antes.estado as EstadoViaje].nombre} → ${ESTADOS[estado].nombre}`);
     await registrar(supabase, id, cambios, yo?.id);
     revalidar();
     redirect(`/agenda/viajes?fecha=${fecha}`);
   }
 
+  const estado: EstadoViaje = conductor || movil ? "asignado" : "pendiente";
   const { data, error } = await supabase
     .from("agenda_viajes")
-    .insert({ ...d, creado_por: yo?.id ?? null })
+    .insert({ ...d, estado, creado_por: yo?.id ?? null })
     .select("id")
     .single();
   if (error) return { error: errorDb(error) };
-  await registrar(supabase, data.id, ["Viaje creado"], yo?.id);
+  await guardarPax(data.id);
+  await registrar(supabase, data.id, ["Traslado cargado"], yo?.id);
   revalidar();
-  if (f.get("seguir") === "1") {
-    const q = new URLSearchParams({ fecha, ok: "1" });
-    if (empresa) q.set("empresa", empresa);
-    redirect(`/agenda/viajes/nuevo?${q}`);
-  }
+  if (f.get("seguir") === "1") redirect(`/agenda/viajes/nuevo?${new URLSearchParams({ fecha, ok: "1", cliente: cliente_id })}`);
   redirect(`/agenda/viajes?fecha=${fecha}`);
 }
+
+/* ------------------------- Altas rápidas desde el traslado ------------------------- */
+
+export type Alta = { error?: string; id?: string; nombre?: string; detalle?: string | null };
+
+/** Da de alta un lugar fijo (nombre único) con su ubicación. */
+export async function crearLugar(nombre: string, direccion: string, ubicacion: string): Promise<Alta> {
+  const { supabase, yo, ok } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede agregar lugares." };
+  const n = nombre.trim().replace(/\s+/g, " ").toUpperCase();
+  if (n.length < 3) return { error: "Poné el nombre del lugar." };
+  const { data: ya } = await supabase.from("agenda_lugares").select("id, nombre").ilike("nombre", n).maybeSingle();
+  if (ya) return { id: ya.id, nombre: ya.nombre };
+  const { data, error } = await supabase
+    .from("agenda_lugares")
+    .insert({ nombre: n, direccion: direccion.trim() || null, ubicacion: ubicacion.trim() || null, creado_por: yo?.id ?? null })
+    .select("id, nombre, direccion")
+    .single();
+  if (error) return { error: errorDb(error) };
+  revalidatePath("/agenda/lugares");
+  return { id: data.id, nombre: data.nombre, detalle: data.direccion };
+}
+
+/** Da de alta un pasajero del cliente, con nombre y apellido obligatorios. */
+export async function crearPasajeroRapido(
+  clienteId: string,
+  nombre: string,
+  apellido: string,
+  telefono: string,
+  direccion: string,
+  ubicacion: string
+): Promise<Alta> {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede agregar pasajeros." };
+  if (!clienteId) return { error: "Primero elegí el cliente." };
+  const err = errorNombrePasajero(nombre, apellido);
+  if (err) return { error: err };
+  const completo = nombrePropio(`${nombre} ${apellido}`);
+  const { data: ya } = await supabase
+    .from("agenda_pasajeros")
+    .select("id, nombre, direccion")
+    .eq("cliente_id", clienteId)
+    .ilike("nombre", completo)
+    .maybeSingle();
+  if (ya) return { id: ya.id, nombre: ya.nombre, detalle: ya.direccion };
+  const { data, error } = await supabase
+    .from("agenda_pasajeros")
+    .insert({
+      cliente_id: clienteId,
+      nombre: completo,
+      telefono: telefono.trim() || null,
+      direccion: direccion.trim() || null,
+      ubicacion: ubicacion.trim() || null,
+    })
+    .select("id, nombre, direccion")
+    .single();
+  if (error) return { error: errorDb(error) };
+  return { id: data.id, nombre: data.nombre, detalle: data.direccion };
+}
+
 
 export async function cambiarEstado(f: FormData) {
   const { supabase, yo, ok } = await requireAdmin();
@@ -143,11 +231,13 @@ export async function cambiarEstado(f: FormData) {
   const id = String(f.get("id"));
   const estado = String(f.get("estado"));
   if (!esEstado(estado)) return;
+  const { data: antes } = await supabase.from("agenda_viajes").select("estado").eq("id", id).maybeSingle();
   const { error } = await supabase
     .from("agenda_viajes")
-    .update({ estado, actualizado_en: new Date().toISOString() })
+    .update({ estado, actualizado_en: new Date().toISOString(), actualizado_por: yo?.id ?? null })
     .eq("id", id);
-  if (!error) await registrar(supabase, id, [`Estado: ${ESTADOS[estado].nombre}`], yo?.id);
+  if (!error && antes && antes.estado !== estado)
+    await registrar(supabase, id, [`Estado: ${ESTADOS[antes.estado as EstadoViaje].nombre} → ${ESTADOS[estado].nombre}`], yo?.id);
   revalidar();
 }
 
@@ -171,7 +261,7 @@ export async function copiarDia(_prev: Estado, f: FormData): Promise<Estado> {
   if (desde === hasta) return { error: "Elegí un día distinto." };
   const { data, error } = await supabase.from("agenda_viajes").select("*").eq("fecha", desde).neq("estado", "cancelado");
   if (error) return { error: errorDb(error) };
-  if (!data?.length) return { error: "Ese día no tiene viajes para copiar." };
+  if (!data?.length) return { error: "Ese día no tiene traslados para copiar." };
   const nuevos = data.map((v) => ({
     fecha: hasta,
     hora: v.hora,

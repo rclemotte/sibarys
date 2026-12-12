@@ -4,7 +4,7 @@ import type { Perfil } from "@/lib/types";
 import EncabezadoAdmin from "@/components/EncabezadoAdmin";
 import NuevoUsuarioForm from "./NuevoUsuarioForm";
 import AsignarPasswordForm from "./AsignarPasswordForm";
-import { cambiarRol, guardarPermisos, toggleActivo } from "./actions";
+import { cambiarRol, guardarPermisos, guardarTelefono, toggleActivo } from "./actions";
 import {
   PERMISOS,
   esSuperadmin,
@@ -121,6 +121,24 @@ export default async function ChoferesPage() {
                     </button>
                   </form>
                 </details>
+              ) : null}
+
+              {puedeTocar && p.rol === "chofer" ? (
+                <form action={guardarTelefono} className="flex flex-wrap items-center gap-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <label className="text-xs font-bold text-suave" htmlFor={`tel-${p.id}`}>
+                    WhatsApp
+                  </label>
+                  <input
+                    id={`tel-${p.id}`}
+                    name="telefono"
+                    inputMode="tel"
+                    defaultValue={(p as { telefono?: string | null }).telefono ?? ""}
+                    placeholder="0981 123 456"
+                    className="min-h-[36px] w-40 rounded-lg border border-linea bg-white px-2 text-sm"
+                  />
+                  <button className={btn}>Guardar</button>
+                </form>
               ) : null}
 
               {puedeTocar ? <AsignarPasswordForm id={p.id} /> : null}

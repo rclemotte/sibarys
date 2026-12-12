@@ -20,14 +20,21 @@ export type Viaje = {
   espera: string | null;
   notas: string | null;
   estado: EstadoViaje;
+  desde_lugar_id?: string | null;
+  hasta_lugar_id?: string | null;
+  tramo_id?: string | null;
+  creado_por?: string | null;
+  creado_en?: string | null;
+  actualizado_por?: string | null;
+  actualizado_en?: string | null;
 };
 
 export const ESTADOS: Record<EstadoViaje, { nombre: string; tono: Tono }> = {
-  pendiente: { nombre: "Sin asignar", tono: "alerta" },
+  pendiente: { nombre: "Sin asignar", tono: "error" },
   asignado: { nombre: "Asignado", tono: "marca" },
   en_curso: { nombre: "En curso", tono: "oro" },
   finalizado: { nombre: "Finalizado", tono: "ok" },
-  cancelado: { nombre: "Cancelado", tono: "error" },
+  cancelado: { nombre: "Cancelado", tono: "neutro" },
 };
 
 export const LISTA_ESTADOS = Object.entries(ESTADOS).map(([valor, e]) => ({ valor: valor as EstadoViaje, ...e }));
@@ -369,4 +376,45 @@ export function saludo(conductor: string | null): string {
 /** Un solo traslado, para mandarlo de a uno. */
 export function mensajeViaje(v: Viaje): string {
   return `${saludo(v.conductor)}, te paso un traslado para el ${fechaLarga(v.fecha).toLowerCase()}:\n\n${lineaViaje(v)}\n\nPor favor confirmá que lo recibiste 👍`;
+}
+
+/* --------------------------- Lugares y pasajeros --------------------------- */
+
+/** Desde/hasta especial: la casa de cada pasajero (dirección de su ficha). */
+export const DOMICILIO = "DOMICILIO";
+
+export type Lugar = { id: string; nombre: string; direccion: string | null; ubicacion: string | null; activo: boolean };
+
+/** Títulos que no van en el nombre del pasajero: solo nombre y apellido. */
+const TITULOS = /^(CMT|CMTE|CTE|COMANDANTE|CAP|CAPT|CAPITAN|SR|SRA|SRTA|SENOR|SENORA|DR|DRA|DOCTOR|DOCTORA|ING|LIC|ARQ|PROF|TCO|ABOG|MR|MRS|MS|MISS|SIR|TC|CNEL|GRAL|TTE|SGTO|EMB|EMBAJADOR|EMBAJADORA|PAX|COPILOTO|PILOTO)$/;
+
+/** Valida nombre y apellido de un pasajero nuevo. Devuelve el error o null. */
+export function errorNombrePasajero(nombre: string, apellido: string): string | null {
+  const n = normalizar(nombre);
+  const a = normalizar(apellido);
+  if (n.length < 2 || a.length < 2) return "Poné el nombre y el apellido.";
+  if (/\d/.test(`${n} ${a}`)) return "El nombre no puede tener números ni horarios.";
+  const palabras = `${n} ${a}`.split(" ");
+  if (palabras.some((p) => TITULOS.test(p))) return "Sin títulos (CMT, Sr., Dr., etc.): solo nombre y apellido.";
+  if (palabras.some((p) => p.length === 1)) return "Escribí el nombre y el apellido completos, sin iniciales.";
+  return null;
+}
+
+/** "juan  PÉREZ" -> "Juan Pérez" */
+export function nombrePropio(v: string): string {
+  return v
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase()
+    .replace(/(^|[\s-])(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase());
+}
+
+/** Teléfono para wa.me: solo números, con 595 adelante. Null si no sirve. */
+export function telefonoWhatsapp(tel: string | null | undefined): string | null {
+  let d = String(tel ?? "").replace(/\D/g, "");
+  if (!d) return null;
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0")) d = "595" + d.slice(1);
+  else if (d.length === 9 && d.startsWith("9")) d = "595" + d;
+  return d.length >= 11 ? d : null;
 }

@@ -113,9 +113,9 @@ export default async function ReportesAgendaPage({
     hojas = [
       {
         nombre: "Por cliente",
-        filas: filasCli.map((f) => ({ Cliente: f.nombre, Total: f.viajes, Finalizados: f.finalizados, Cancelados: f.cancelados, "Otros estados": f.otros, "Días con viajes": f.dias, "% cancelados": f.pctCancel })),
+        filas: filasCli.map((f) => ({ Cliente: f.nombre, Total: f.viajes, Finalizados: f.finalizados, Cancelados: f.cancelados, "Otros estados": f.otros, "Días con traslados": f.dias, "% cancelados": f.pctCancel })),
       },
-      { nombre: "Detalle de viajes", filas: detalle },
+      { nombre: "Detalle de traslados", filas: detalle },
     ];
     contenido = (
       <Tabla
@@ -137,13 +137,13 @@ export default async function ReportesAgendaPage({
     hojas = [
       {
         nombre: "Por conductor",
-        filas: filasCond.map((f) => ({ Conductor: f.nombre, Viajes: f.viajes, Finalizados: f.finalizados, Cancelados: f.cancelados, "Días trabajados": f.dias, "Viajes por día": f.porDia, "Primer horario": f.primera, "Último horario": f.ultima, "Clientes principales": f.clientes })),
+        filas: filasCond.map((f) => ({ Conductor: f.nombre, Traslados: f.viajes, Finalizados: f.finalizados, Cancelados: f.cancelados, "Días trabajados": f.dias, "Traslados por día": f.porDia, "Primer horario": f.primera, "Último horario": f.ultima, "Clientes principales": f.clientes })),
       },
-      { nombre: "Detalle de viajes", filas: detalle.filter((d) => d.Conductor) },
+      { nombre: "Detalle de traslados", filas: detalle.filter((d) => d.Conductor) },
     ];
     contenido = (
       <Tabla
-        cols={["Conductor", "Viajes", "Días", "Por día", "Primer horario", "Último", "Clientes principales"]}
+        cols={["Conductor", "Traslados", "Días", "Por día", "Primer horario", "Último", "Clientes principales"]}
         filas={filasCond.map((f) => [
           <span key="n" className="font-extrabold">{f.nombre}</span>,
           num(f.viajes),
@@ -160,14 +160,14 @@ export default async function ReportesAgendaPage({
     hojas = [
       {
         nombre: "Por móvil",
-        filas: filas.map((f) => ({ Móvil: f.nombre, Viajes: f.viajes, "Días de uso": f.dias, Conductores: f.conductores, "Litros cargados": f.litros ?? "", "Gasto en combustible": f.gasto ?? "" })),
+        filas: filas.map((f) => ({ Móvil: f.nombre, Traslados: f.viajes, "Días de uso": f.dias, Conductores: f.conductores, "Litros cargados": f.litros ?? "", "Gasto en combustible": f.gasto ?? "" })),
       },
-      { nombre: "Detalle de viajes", filas: detalle.filter((d) => d.Móvil) },
+      { nombre: "Detalle de traslados", filas: detalle.filter((d) => d.Móvil) },
     ];
     contenido = (
       <>
         <Tabla
-          cols={["Móvil", "Viajes", "Días de uso", "Conductores", "Litros", "Gasto combustible"]}
+          cols={["Móvil", "Traslados", "Días de uso", "Conductores", "Litros", "Gasto combustible"]}
           filas={filas.map((f) => [
             <span key="n" className="font-extrabold">
               {f.nombre} {!f.vehiculoId ? <span className="text-xs font-bold text-tenue">(sin vincular)</span> : null}
@@ -190,7 +190,7 @@ export default async function ReportesAgendaPage({
     const cancel = filasCli.filter((f) => f.cancelados).sort((a, b) => b.cancelados - a.cancelados);
     hojas = [
       { nombre: "Sin asignar", filas: detalle.filter((d) => d.Estado === ESTADOS.pendiente.nombre) },
-      { nombre: "Cruces", filas: cs2.map((c) => ({ Fecha: fechaCorta(c.fecha), Tipo: c.tipo, Quién: c.quien, "Viaje 1": c.a, "Viaje 2": c.b })) },
+      { nombre: "Cruces", filas: cs2.map((c) => ({ Fecha: fechaCorta(c.fecha), Tipo: c.tipo, Quién: c.quien, "Traslado 1": c.a, "Traslado 2": c.b })) },
       { nombre: "Cancelados por cliente", filas: cancel.map((f) => ({ Cliente: f.nombre, Cancelados: f.cancelados, "De un total de": f.viajes, "%": f.pctCancel })) },
     ];
     contenido = (
@@ -212,7 +212,7 @@ export default async function ReportesAgendaPage({
               ])}
             />
           ) : (
-            <p className="px-1 text-sm font-semibold text-ok">Todos los viajes tienen conductor o móvil.</p>
+            <p className="px-1 text-sm font-semibold text-ok">Todos los traslados tienen conductor o móvil.</p>
           )}
         </section>
         <section className="space-y-2">
@@ -221,7 +221,7 @@ export default async function ReportesAgendaPage({
           </h2>
           {cs2.length ? (
             <Tabla
-              cols={["Fecha", "", "Quién", "Viaje 1", "Viaje 2"]}
+              cols={["Fecha", "", "Quién", "Traslado 1", "Traslado 2"]}
               filas={cs2.slice(0, 100).map((c) => [
                 <Link key="f" href={`/agenda/viajes?fecha=${c.fecha}`} className="font-extrabold hover:text-brand">{fechaCorta(c.fecha)}</Link>,
                 <AlertTriangle key="i" size={16} className="text-error" />,
@@ -279,7 +279,7 @@ export default async function ReportesAgendaPage({
       </form>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi etiqueta="Viajes (sin cancelados)" valor={num(total - cancelados)} />
+        <Kpi etiqueta="Traslados (sin cancelados)" valor={num(total - cancelados)} />
         <Kpi etiqueta="Finalizados" valor={num(finalizados)} punto="bg-ok" />
         <Kpi etiqueta="Cancelados" valor={`${num(cancelados)} · ${total ? Math.round((cancelados / total) * 100) : 0}%`} punto="bg-neutro" />
         <Kpi etiqueta="Clientes · conductores" valor={`${filasCli.length} · ${filasCond.length}`} />
@@ -287,12 +287,12 @@ export default async function ReportesAgendaPage({
 
       {dias.length > 1 ? (
         <section className="card">
-          <p className="mb-3 text-sm font-extrabold text-suave">Viajes por día</p>
+          <p className="mb-3 text-sm font-extrabold text-suave">Traslados por día</p>
           <div className="flex h-28 items-end gap-[2px]">
             {dias.map((d) => (
               <div
                 key={d.fecha}
-                title={`${fechaCorta(d.fecha)}: ${d.viajes} viajes${d.cancelados ? ` · ${d.cancelados} cancelados` : ""}`}
+                title={`${fechaCorta(d.fecha)}: ${d.viajes} traslados${d.cancelados ? ` · ${d.cancelados} cancelados` : ""}`}
                 className="min-w-[2px] flex-1 rounded-t bg-marca"
                 style={{ height: `${Math.max(3, (d.viajes / maxDia) * 100)}%` }}
               />
@@ -300,7 +300,7 @@ export default async function ReportesAgendaPage({
           </div>
           <div className="mt-1 flex justify-between text-xs font-bold text-tenue">
             <span>{fechaCorta(dias[0].fecha)}</span>
-            <span>máx. {maxDia} viajes/día</span>
+            <span>máx. {maxDia} traslados/día</span>
             <span>{fechaCorta(dias[dias.length - 1].fecha)}</span>
           </div>
         </section>
@@ -317,7 +317,7 @@ export default async function ReportesAgendaPage({
         {total ? <DescargarExcel archivo={archivo} hojas={hojas} /> : null}
       </div>
 
-      {total ? contenido : <Vacio icono={<BarChart3 size={26} />} titulo="No hay viajes en ese período" />}
+      {total ? contenido : <Vacio icono={<BarChart3 size={26} />} titulo="No hay traslados en ese período" />}
       {vista !== "control" && total ? (
         <p className="px-1 text-xs font-semibold text-suave">
           <Etiqueta>Sin vincular</Etiqueta> = escrito en la planilla pero sin cliente o vehículo de la app. Se arregla uniendo o creando el cliente.

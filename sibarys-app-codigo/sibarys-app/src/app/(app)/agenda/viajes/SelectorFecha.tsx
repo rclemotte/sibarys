@@ -9,7 +9,7 @@ import { sumarDias } from "@/lib/viajes";
 export default function SelectorFecha({ fecha, hoy }: { fecha: string; hoy: string }) {
   const router = useRouter();
   const boton =
-    "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-white transition hover:bg-white/20";
+    "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-linea bg-white text-tinta transition hover:bg-brand-suave";
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Link href={`/agenda/viajes?fecha=${sumarDias(fecha, -1)}`} className={boton} aria-label="Día anterior">
@@ -19,7 +19,7 @@ export default function SelectorFecha({ fecha, hoy }: { fecha: string; hoy: stri
         type="date"
         value={fecha}
         onChange={(e) => e.target.value && router.push(`/agenda/viajes?fecha=${e.target.value}`)}
-        className="min-h-[44px] rounded-2xl border-0 bg-white px-3 font-extrabold text-tinta"
+        className="min-h-[44px] rounded-2xl border border-linea bg-white px-3 font-extrabold text-tinta"
         aria-label="Fecha"
       />
       <Link href={`/agenda/viajes?fecha=${sumarDias(fecha, 1)}`} className={boton} aria-label="Día siguiente">

@@ -246,7 +246,7 @@ export async function generarViajes(_prev: Estado, f: FormData): Promise<Estado>
       const t = tramos.find((x) => x.id === h.tramo_id)!;
       const pts = paradas.filter((p) => p.tramo_id === t.id);
       const planta = (t.sede_id && sede.get(t.sede_id)) || `PLANTA ${cliente.get(t.cliente_id) ?? ""}`.trim();
-      const lugarParadas = pts.length === 1 ? pts[0].nombre : `PARADAS ${t.nombre}`.toUpperCase();
+      const lugarParadas = pts.length ? `${pts[0].nombre}${pts.length > 1 ? ` y ${pts.length - 1} paradas más` : ""} (${t.nombre})` : t.nombre;
       const { conductor, movil } = turnoDelDia(h, fecha);
       const recorrido = textoRecorrido(h, pts);
       nuevos.push({
@@ -270,11 +270,11 @@ export async function generarViajes(_prev: Estado, f: FormData): Promise<Estado>
       });
     }
   }
-  if (!nuevos.length) return { success: "No hay viajes nuevos para generar: ya estaban todos." };
+  if (!nuevos.length) return { success: "No hay traslados nuevos para generar: ya estaban todos." };
   for (let i = 0; i < nuevos.length; i += 500) {
     const { error: e } = await supabase.from("agenda_viajes").insert(nuevos.slice(i, i + 500));
     if (e) return { error: errorDb(e) };
   }
   revalidar();
-  return { success: `${nuevos.length} viajes generados.` };
+  return { success: `${nuevos.length} traslados generados.` };
 }

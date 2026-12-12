@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MapPin, Users } from "lucide-react";
+import { MapPin, Route, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { TIPOS_CLIENTE, linkMapa, type ClienteAgenda, type SedeAgenda } from "@/lib/agenda";
 import Encabezado from "@/components/ui/Encabezado";
@@ -18,11 +18,12 @@ export default async function ClientePage({ params }: { params: { id: string } }
   if (!data) notFound();
   const cliente = data as ClienteAgenda;
   const t = TIPOS_CLIENTE[cliente.tipo];
-  const [{ data: sedesData }, { count }, { data: otros }, { count: nViajes }] = await Promise.all([
+  const [{ data: sedesData }, { count }, { data: otros }, { count: nViajes }, { count: nTramos }] = await Promise.all([
     supabase.from("agenda_sedes").select("*").eq("cliente_id", cliente.id).order("activo", { ascending: false }).order("nombre"),
     supabase.from("agenda_pasajeros").select("id", { count: "exact", head: true }).eq("cliente_id", cliente.id).eq("activo", true),
     supabase.from("agenda_clientes").select("id, nombre").neq("id", cliente.id).order("nombre"),
     supabase.from("agenda_viajes").select("id", { count: "exact", head: true }).eq("cliente_id", cliente.id),
+    supabase.from("agenda_tramos").select("id", { count: "exact", head: true }).eq("cliente_id", cliente.id),
   ]);
   const sedes = (sedesData || []) as SedeAgenda[];
 
@@ -39,20 +40,28 @@ export default async function ClientePage({ params }: { params: { id: string } }
         }
       />
 
-      <Link
-        href={`/agenda/pasajeros?cliente=${cliente.id}`}
-        className="card flex items-center gap-3 transition hover:shadow-flotante"
-      >
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-marca text-tinta">
-          <Users size={22} strokeWidth={2.4} />
-        </span>
-        <span className="flex-1">
-          <span className="block font-display text-lg font-extrabold">Pasajeros</span>
-          <span className="block text-sm font-semibold text-suave">
-            {count ?? 0} activos · cargar uno por uno o desde Excel
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link href={`/agenda/pasajeros?cliente=${cliente.id}`} className="card flex items-center gap-3 transition hover:shadow-flotante">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-marca text-tinta">
+            <Users size={22} strokeWidth={2.4} />
           </span>
-        </span>
-      </Link>
+          <span className="flex-1">
+            <span className="block font-display text-lg font-extrabold">Pasajeros</span>
+            <span className="block text-sm font-semibold text-suave">{count ?? 0} activos · nombre, apellido y domicilio</span>
+          </span>
+        </Link>
+        <Link href={`/agenda/tramos?cliente=${cliente.id}`} className="card flex items-center gap-3 transition hover:shadow-flotante">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-suave text-brand">
+            <Route size={22} strokeWidth={2.4} />
+          </span>
+          <span className="flex-1">
+            <span className="block font-display text-lg font-extrabold">Tramos y horarios</span>
+            <span className="block text-sm font-semibold text-suave">
+              {nTramos ?? 0} tramos · recorridos fijos con paradas
+            </span>
+          </span>
+        </Link>
+      </div>
 
       <section className="space-y-3">
         <h2 className="px-1 font-display text-lg font-extrabold">{t.sedes}</h2>

@@ -37,7 +37,7 @@ export default async function PasajerosPage({ searchParams }: { searchParams: { 
 
   return (
     <div className="space-y-5">
-      <Encabezado titulo="Pasajeros" subtitulo={cliente ? `${cliente.nombre} · ${t?.nombre}` : "Agenda · pasajeros por cliente"}>
+      <Encabezado volver={cliente ? `/agenda/clientes/${cliente.id}` : "/agenda/clientes"} titulo="Pasajeros" subtitulo={cliente ? `${cliente.nombre} · ${t?.nombre}` : "Agenda · pasajeros por cliente"}>
         {clientes.length > 0 ? (
           <SelectorCliente clientes={clientes.map((c) => ({ id: c.id, nombre: c.nombre }))} actual={cliente?.id ?? ""} />
         ) : null}

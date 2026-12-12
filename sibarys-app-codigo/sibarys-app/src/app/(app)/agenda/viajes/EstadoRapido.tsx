@@ -9,15 +9,15 @@ import { cambiarEstado } from "./actions";
 export default function EstadoRapido({ id, estado }: { id: string; estado: EstadoViaje }) {
   const form = useRef<HTMLFormElement>(null);
   return (
-    <form ref={form} action={cambiarEstado}>
+    <form ref={form} action={cambiarEstado} key={estado}>
       <input type="hidden" name="id" value={id} />
       <select
         name="estado"
         defaultValue={estado}
         onChange={() => form.current?.requestSubmit()}
-        aria-label="Estado del viaje"
+        aria-label="Estado del traslado"
         className={`min-h-[36px] w-full cursor-pointer rounded-xl border-0 px-2.5 py-1 text-xs font-extrabold lg:w-auto ${
-          estado === "pendiente" ? "titila bg-alerta text-white" : estado === "cancelado" ? "bg-error text-white" : TONOS[ESTADOS[estado].tono]
+          estado === "pendiente" ? "titila bg-error text-white" : estado === "cancelado" ? "bg-neutro-suave text-suave" : TONOS[ESTADOS[estado].tono]
         }`}
       >
         {LISTA_ESTADOS.map((e) => (

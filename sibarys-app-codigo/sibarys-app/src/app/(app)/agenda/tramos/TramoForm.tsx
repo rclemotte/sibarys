@@ -20,13 +20,15 @@ export default function TramoForm({
   tramo,
   clientes,
   sedes,
+  clienteInicial = "",
 }: {
+  clienteInicial?: string;
   tramo?: Tramo;
   clientes: { id: string; nombre: string; tipo?: string }[];
   sedes: { id: string; cliente_id: string; nombre: string }[];
 }) {
   const [estado, accion] = useFormState<Estado, FormData>(guardarTramo, {});
-  const [cliente, setCliente] = useState(tramo?.cliente_id ?? "");
+  const [cliente, setCliente] = useState(tramo?.cliente_id ?? clienteInicial);
   const plantas = sedes.filter((s) => s.cliente_id === cliente);
 
   return (
