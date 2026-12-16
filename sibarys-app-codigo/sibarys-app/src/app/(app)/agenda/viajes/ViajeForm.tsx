@@ -194,7 +194,7 @@ export default function ViajeForm({
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
-            <span className="label">Conductor</span>
+            <span className="label">Chofer</span>
             <Combo
               nombre="chofer_id"
               opciones={datos.choferes.map((c) => ({ valor: c.id, texto: c.nombre, detalle: c.detalle }))}

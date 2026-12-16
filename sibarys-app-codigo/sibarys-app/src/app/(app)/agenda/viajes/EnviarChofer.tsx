@@ -2,37 +2,50 @@
 
 import { useState } from "react";
 import { Check, Send } from "lucide-react";
-import { fechaLarga, horaCorta, saludo, telefonoWhatsapp, type Viaje } from "@/lib/viajes";
+import { fechaLarga, fechaMensaje, horaCorta, saludo, telefonoWhatsapp, type Viaje } from "@/lib/viajes";
 
 export type DatosEnvio = {
   telefono: string | null;
+  /** El chofer es un usuario del sistema (nombre cargado con el apellido primero). */
+  esUsuario: boolean;
   pasajeros: { nombre: string; direccion: string | null; ubicacion: string | null }[];
   desdeUbicacion: string | null;
   hastaUbicacion: string | null;
 };
 
-/** Texto del traslado con los links de Maps. */
+/**
+ * Texto del traslado con los links de Maps. Sin emojis: al abrir WhatsApp
+ * desde un link, en la compu llegan como signos de pregunta.
+ */
 function texto(v: Viaje, d: DatosEnvio): string {
-  const lineas: string[] = [];
-  lineas.push(`${saludo(v.conductor)}, te paso un traslado:`);
-  lineas.push("");
-  lineas.push(`📅 ${fechaLarga(v.fecha)} · 🕐 *${horaCorta(v.hora)}*`);
-  lineas.push(`Cliente: *${v.empresa ?? ""}*`);
-  if (d.pasajeros.length) {
-    lineas.push("Pasajeros:");
-    for (const p of d.pasajeros) {
-      const extra = v.desde === "DOMICILIO" || v.hasta === "DOMICILIO" ? [p.direccion, p.ubicacion].filter(Boolean).join(" ") : "";
-      lineas.push(`• ${p.nombre}${extra ? ` — ${extra}` : ""}`);
-    }
-  } else if (v.pasajeros) lineas.push(`Pasajeros: ${v.pasajeros}`);
-  lineas.push(`Desde: *${v.desde ?? "—"}*${d.desdeUbicacion ? ` ${d.desdeUbicacion}` : ""}`);
-  lineas.push(`Hasta: *${v.hasta ?? "—"}*${d.hastaUbicacion ? ` ${d.hastaUbicacion}` : ""}`);
-  if (v.movil) lineas.push(`Móvil: ${v.movil}`);
-  if (v.espera) lineas.push(`Espera: ${v.espera}`);
-  if (v.notas) lineas.push(`Otros datos: ${v.notas}`);
-  lineas.push("");
-  lineas.push("Por favor confirmá que lo recibiste 👍");
-  return lineas.join("\n");
+  const domicilio = v.desde === "DOMICILIO" || v.hasta === "DOMICILIO";
+  const conDireccion = (p: DatosEnvio["pasajeros"][number]) => {
+    const extra = domicilio ? [p.direccion, p.ubicacion].filter(Boolean).join(" ") : "";
+    return `${p.nombre}${extra ? ` (${extra})` : ""}`;
+  };
+  const bloques: string[][] = [];
+  bloques.push([`${saludo(v.conductor, d.esUsuario)}, te paso un traslado:`]);
+  bloques.push([`*${fechaMensaje(v.fecha)}*`, `Hora: *${horaCorta(v.hora)}*`]);
+
+  const cli = [`Cliente: *${v.empresa ?? ""}*`];
+  if (d.pasajeros.length === 1) cli.push(`Pasajero: ${conDireccion(d.pasajeros[0])}`);
+  else if (d.pasajeros.length > 1) {
+    cli.push("Pasajeros:");
+    for (const p of d.pasajeros) cli.push(`- ${conDireccion(p)}`);
+  } else if (v.pasajeros) cli.push(`${/[,/;\n]| y /i.test(v.pasajeros) ? "Pasajeros" : "Pasajero"}: ${v.pasajeros}`);
+  bloques.push(cli);
+
+  bloques.push([`Desde: *${v.desde ?? "-"}*`, ...(d.desdeUbicacion ? [d.desdeUbicacion] : [])]);
+  bloques.push([`Hasta: *${v.hasta ?? "-"}*`, ...(d.hastaUbicacion ? [d.hastaUbicacion] : [])]);
+
+  const resto: string[] = [];
+  if (v.movil) resto.push(`Móvil: ${v.movil}`);
+  if (v.espera) resto.push(`Espera: ${v.espera}`);
+  if (v.notas) resto.push(`Otros datos: ${v.notas}`);
+  if (resto.length) bloques.push(resto);
+
+  bloques.push(["Por favor confirmá que lo recibiste."]);
+  return bloques.map((b) => b.join("\n")).join("\n\n");
 }
 
 /** Dibuja la tarjeta del traslado (como se ve en la agenda). */
@@ -46,7 +59,7 @@ async function imagen(v: Viaje, d: DatosEnvio): Promise<Blob> {
     ["PASAJEROS", d.pasajeros.length ? d.pasajeros.map((p) => p.nombre).join(" · ") : v.pasajeros ?? "—"],
     ["DESDE", v.desde ?? "—"],
     ["HASTA", v.hasta ?? "—"],
-    ["CONDUCTOR", v.conductor ?? "Sin asignar"],
+    ["CHOFER", v.conductor ?? "Sin asignar"],
     ["MÓVIL", v.movil ?? "—"],
   ];
   if (v.espera) filas.push(["ESPERA", v.espera]);
@@ -133,13 +146,13 @@ export default function EnviarChofer({ viaje, datos }: { viaje: Viaje; datos: Da
         window.open(`https://wa.me/${tel}?text=${encodeURIComponent(t)}`, "_blank", "noopener");
         setMsg("Imagen copiada: pegala en el chat (Ctrl+V)");
       } else {
-        setMsg("El conductor no tiene teléfono cargado. Imagen copiada.");
+        setMsg("El chofer no tiene teléfono cargado. Imagen copiada.");
       }
     } catch {
       // Si el navegador no deja copiar imágenes, al menos el texto
       await navigator.clipboard.writeText(t).catch(() => {});
       if (tel) window.open(`https://wa.me/${tel}?text=${encodeURIComponent(t)}`, "_blank", "noopener");
-      setMsg(tel ? "Se abrió el chat con el texto" : "Texto copiado (sin teléfono del conductor)");
+      setMsg(tel ? "Se abrió el chat con el texto" : "Texto copiado (sin teléfono del chofer)");
     }
     setTimeout(() => setMsg(null), 5000);
   }
@@ -149,7 +162,7 @@ export default function EnviarChofer({ viaje, datos }: { viaje: Viaje; datos: Da
       <button
         type="button"
         onClick={enviar}
-        title={tel ? "Copiar la imagen del traslado y abrir el WhatsApp del conductor" : "El conductor no tiene teléfono cargado"}
+        title={tel ? "Copiar la imagen del traslado y abrir el WhatsApp del chofer" : "El chofer no tiene teléfono cargado"}
         className={`btn-chico whitespace-nowrap ${msg ? "bg-ok-suave text-ok" : "bg-[#25D366] text-white"}`}
       >
         {msg ? <Check size={15} /> : <Send size={15} />} {msg ? "Listo" : "Enviar al chofer"}

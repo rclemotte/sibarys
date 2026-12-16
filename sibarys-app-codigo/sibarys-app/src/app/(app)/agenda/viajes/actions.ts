@@ -137,7 +137,7 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
       ["Pasajeros", antes.pasajeros, d.pasajeros],
       ["Desde", antes.desde, d.desde],
       ["Hasta", antes.hasta, d.hasta],
-      ["Conductor", antes.conductor, d.conductor],
+      ["Chofer", antes.conductor, d.conductor],
       ["Móvil", antes.movil, d.movil],
       ["Espera", antes.espera, d.espera],
       ["Otros datos", antes.notas, d.notas],

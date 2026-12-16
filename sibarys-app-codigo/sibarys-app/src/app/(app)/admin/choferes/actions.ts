@@ -212,12 +212,33 @@ export async function guardarPermisos(formData: FormData) {
 }
 
 /** Teléfono del conductor (para mandarle los traslados por WhatsApp desde la agenda). */
-export async function guardarTelefono(formData: FormData) {
+export type TelefonoState = { error?: string; ok?: string; n?: number };
+
+export async function guardarTelefono(
+  prev: TelefonoState,
+  formData: FormData
+): Promise<TelefonoState> {
+  const n = (prev.n || 0) + 1;
   const { supabase, yo, ok } = await gestor();
-  if (!ok || !yo) return;
+  if (!ok || !yo) return { error: "No tenés permiso.", n };
   const id = String(formData.get("id"));
-  if (!puedeTocar(yo, await rolDe(supabase, id)) && id !== yo.id) return;
+  if (!puedeTocar(yo, await rolDe(supabase, id)) && id !== yo.id)
+    return { error: "No podés editar a esta persona.", n };
   const tel = String(formData.get("telefono") || "").trim();
-  await supabase.from("perfiles").update({ telefono: tel || null }).eq("id", id);
-  revalidatePath("/admin/choferes");
+  const soloNumeros = tel.replace(/\D/g, "");
+  if (tel && (soloNumeros.length < 9 || soloNumeros.length > 13))
+    return { error: "Revisá el número (ej: 0981 123 456).", n };
+  const { error } = await supabase
+    .from("perfiles")
+    .update({ telefono: tel || null })
+    .eq("id", id);
+  if (error) {
+    if (/telefono/i.test(error.message))
+      return {
+        error: "Falta actualizar la base de datos (migración 04). Avisale a Rick.",
+        n,
+      };
+    return { error: "No se pudo guardar. Probá de nuevo.", n };
+  }
+  return { ok: "Guardado", n };
 }

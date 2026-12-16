@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, CalendarDays, Car, Database, Info, Plus, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +33,7 @@ function cruces(viajes: Viaje[]): Map<string, string> {
       const mismoMovil = a.movil && normalizar(a.movil) === normalizar(b.movil);
       const mismoRecorrido = normalizar(a.desde) === normalizar(b.desde) && normalizar(a.hasta) === normalizar(b.hasta);
       if ((mismoCond || mismoMovil) && !mismoRecorrido) {
-        const q = mismoCond ? "conductor" : "móvil";
+        const q = mismoCond ? "chofer" : "móvil";
         res.set(a.id, `Mismo ${q} a las ${horaCorta(b.hora)}`);
         res.set(b.id, `Mismo ${q} a las ${horaCorta(a.hora)}`);
       }
@@ -112,6 +113,7 @@ export default async function ViajesPage({
       .map((x) => x.agenda_pasajeros!);
     return {
       telefono: v.chofer_id ? persona.get(v.chofer_id)?.telefono ?? null : null,
+      esUsuario: Boolean(v.chofer_id),
       pasajeros: pax,
       desdeUbicacion: v.desde_lugar_id ? ubic.get(v.desde_lugar_id) ?? null : null,
       hastaUbicacion: v.hasta_lugar_id ? ubic.get(v.hasta_lugar_id) ?? null : null,
@@ -133,12 +135,12 @@ export default async function ViajesPage({
       <Encabezado titulo="Traslados" subtitulo="Agenda del día" />
 
       {/* Fecha fija arriba al bajar */}
-      <div className="sticky top-0 z-30 -mx-4 flex flex-wrap items-center justify-between gap-3 border-b border-linea bg-fondo/95 px-4 py-3 backdrop-blur lg:mx-0 lg:rounded-2xl lg:border lg:px-5">
+      <div className="sticky top-0 z-30 -mx-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-linea bg-fondo/95 px-4 py-3 backdrop-blur lg:mx-0 lg:rounded-2xl lg:border lg:px-5">
+        <SelectorFecha fecha={fecha} hoy={hoy} />
         <p className="font-display text-xl font-extrabold lg:text-2xl">
           {fechaLarga(fecha)}
           {fecha === hoy ? <span className="ml-2 align-middle text-sm font-extrabold text-brand-dark">· HOY</span> : null}
         </p>
-        <SelectorFecha fecha={fecha} hoy={hoy} />
       </div>
 
       <AgendaNav />
@@ -168,8 +170,8 @@ export default async function ViajesPage({
       <form className="flex flex-wrap items-center gap-2" action="/agenda/viajes">
         <input type="hidden" name="fecha" value={fecha} />
         {filtroEstado ? <input type="hidden" name="estado" value={filtroEstado} /> : null}
-        <input name="q" defaultValue={searchParams.q ?? ""} placeholder="Buscar cliente, conductor, móvil, pasajero…" className="field max-w-md flex-1" />
-        <div className="sin-barra -mx-4 flex w-full gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:w-auto lg:px-0">
+        <input name="q" defaultValue={searchParams.q ?? ""} placeholder="Buscar cliente, chofer, móvil, pasajero…" autoComplete="off" className="field min-w-[16rem] max-w-md flex-1" />
+        <div className="sin-barra -mx-4 flex w-full gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:px-0 xl:w-auto">
           <Link href={link({ estado: "", q: searchParams.q ?? "" })} className={!filtroEstado ? "chip-on" : "chip"}>
             Todos
           </Link>
@@ -188,17 +190,16 @@ export default async function ViajesPage({
       ) : (
         <>
           {/* Computadora: tabla */}
-          <div className="hidden overflow-x-auto rounded-tarjeta bg-white shadow-suave lg:block">
+          <div className="hidden overflow-x-auto rounded-tarjeta bg-white shadow-suave xl:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b-2 border-tinta/25 text-xs font-extrabold uppercase tracking-wide text-suave">
                 <tr>
                   <th className="px-3 py-3">Hora</th>
                   <th className="px-3 py-3">Cliente</th>
-                  <th className="px-3 py-3">Conductor</th>
+                  <th className="px-3 py-3">Chofer</th>
                   <th className="px-3 py-3">Móvil</th>
                   <th className="px-3 py-3">Pasajeros</th>
-                  <th className="px-3 py-3">Desde</th>
-                  <th className="px-3 py-3">Hasta</th>
+                  <th className="px-3 py-3">Desde → Hasta</th>
                   <th className="px-3 py-3">Estado</th>
                 </tr>
               </thead>
@@ -230,9 +231,11 @@ export default async function ViajesPage({
                         </Link>
                         {v.notas ? <span className="block text-xs text-suave">{v.notas}</span> : null}
                       </td>
-                      <td className="px-3 py-3">{v.desde ?? "—"}</td>
                       <td className="px-3 py-3">
-                        {v.hasta ?? "—"}
+                        <span className="block">{v.desde ?? "—"}</span>
+                        <span className="flex items-center gap-1 font-bold">
+                          <ArrowRight size={13} className="shrink-0 text-brand" /> {v.hasta ?? "—"}
+                        </span>
                         {v.espera ? <span className="block text-xs text-suave">Espera: {v.espera}</span> : null}
                       </td>
                       <td className="px-3 py-3">
@@ -249,17 +252,17 @@ export default async function ViajesPage({
           </div>
 
           {/* Celular: tarjetas */}
-          <ul className="space-y-3 lg:hidden">
+          <ul className="space-y-3 md:grid md:grid-cols-2 md:items-start md:gap-3 md:space-y-0 xl:hidden">
             {viajes.map((v, i) => (
+              <Fragment key={v.id}>
+              {i === primerCancelado ? (
+                <li className="pt-5 text-xs font-extrabold uppercase tracking-wide text-error md:col-span-2">Cancelados · quedan como registro</li>
+              ) : null}
               <li
-                key={v.id}
                 className={`card space-y-2 p-4 ${
                   v.estado === "cancelado" ? "bg-neutro-suave text-tenue" : v.estado === "pendiente" ? "bg-error-suave ring-2 ring-error" : ""
-                } ${i === primerCancelado ? "mt-8" : ""}`}
+                }`}
               >
-                {i === primerCancelado ? (
-                  <p className="-mt-1 text-xs font-extrabold uppercase tracking-wide text-error">Cancelados · quedan como registro</p>
-                ) : null}
                 <Link href={`/agenda/viajes/${v.id}`} className={`block space-y-1.5 ${v.estado === "cancelado" ? "line-through" : ""}`}>
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-display text-2xl font-extrabold leading-none">{horaCorta(v.hora)}</span>
@@ -295,6 +298,7 @@ export default async function ViajesPage({
                 </div>
                 <p className="text-[11px] font-semibold text-tenue">{quienCargo(v).split(". ")[0]}</p>
               </li>
+              </Fragment>
             ))}
           </ul>
         </>

@@ -144,7 +144,7 @@ export async function guardarHorario(_prev: Estado, f: FormData): Promise<Estado
   if (!tramo_id) return { error: "Falta el tramo." };
   if (!hora) return { error: "Poné la hora de salida." };
   if (!dias.length) return { error: "Marcá al menos un día." };
-  if (conductor_alt && !esFecha(rotacion)) return { error: "Para la rotación, indicá qué día le toca al primer conductor." };
+  if (conductor_alt && !esFecha(rotacion)) return { error: "Para la rotación, indicá qué día le toca al primer chofer." };
   const d = {
     sentido,
     hora,

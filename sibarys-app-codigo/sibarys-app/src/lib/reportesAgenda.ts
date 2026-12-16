@@ -105,7 +105,7 @@ export function porMovil(
     .sort((a, b) => b.viajes - a.viajes);
 }
 
-export type Cruce = { fecha: string; quien: string; tipo: "conductor" | "móvil"; a: string; b: string };
+export type Cruce = { fecha: string; quien: string; tipo: "chofer" | "móvil"; a: string; b: string };
 
 /** Mismo conductor o móvil con dos viajes distintos a menos de 40 minutos. */
 export function cruces(viajes: ViajeRep[]): Cruce[] {
@@ -122,7 +122,7 @@ export function cruces(viajes: ViajeRep[]): Cruce[] {
         if (Math.abs(min(a.hora!) - min(b.hora!)) >= 40) continue;
         if (normalizar(a.desde) === normalizar(b.desde) && normalizar(a.hasta) === normalizar(b.hasta)) continue;
         if (a.conductor && normalizar(a.conductor) === normalizar(b.conductor))
-          res.push({ fecha, quien: a.conductor.toUpperCase(), tipo: "conductor", a: desc(a), b: desc(b) });
+          res.push({ fecha, quien: a.conductor.toUpperCase(), tipo: "chofer", a: desc(a), b: desc(b) });
         else if (a.movil && normalizar(a.movil) === normalizar(b.movil))
           res.push({ fecha, quien: a.movil.toUpperCase(), tipo: "móvil", a: desc(a), b: desc(b) });
       }

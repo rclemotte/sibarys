@@ -4,7 +4,9 @@ import type { Perfil } from "@/lib/types";
 import EncabezadoAdmin from "@/components/EncabezadoAdmin";
 import NuevoUsuarioForm from "./NuevoUsuarioForm";
 import AsignarPasswordForm from "./AsignarPasswordForm";
-import { cambiarRol, guardarPermisos, guardarTelefono, toggleActivo } from "./actions";
+import { cambiarRol, guardarPermisos, toggleActivo } from "./actions";
+import TelefonoForm from "./TelefonoForm";
+import BuscarPersona from "./BuscarPersona";
 import {
   PERMISOS,
   esSuperadmin,
@@ -48,12 +50,25 @@ export default async function ChoferesPage() {
 
       <NuevoUsuarioForm puedeCrearAdmin={esSuper} />
 
+      <BuscarPersona total={personas.length} />
+
       <ul className="space-y-2">
         {personas.map((p) => {
           const soyYo = p.id === yo.id;
           const puedeTocar = esSuper || p.rol === "chofer";
           return (
-            <li key={p.id} className="card space-y-2">
+            <li
+              key={p.id}
+              className="card space-y-2"
+              data-buscar={[
+                p.nombre_completo,
+                p.cedula,
+                (p as { telefono?: string | null }).telefono,
+                textoRol(p.rol),
+              ]
+                .filter(Boolean)
+                .join(" ")}
+            >
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="truncate font-semibold">
@@ -124,21 +139,10 @@ export default async function ChoferesPage() {
               ) : null}
 
               {puedeTocar && p.rol === "chofer" ? (
-                <form action={guardarTelefono} className="flex flex-wrap items-center gap-2">
-                  <input type="hidden" name="id" value={p.id} />
-                  <label className="text-xs font-bold text-suave" htmlFor={`tel-${p.id}`}>
-                    WhatsApp
-                  </label>
-                  <input
-                    id={`tel-${p.id}`}
-                    name="telefono"
-                    inputMode="tel"
-                    defaultValue={(p as { telefono?: string | null }).telefono ?? ""}
-                    placeholder="0981 123 456"
-                    className="min-h-[36px] w-40 rounded-lg border border-linea bg-white px-2 text-sm"
-                  />
-                  <button className={btn}>Guardar</button>
-                </form>
+                <TelefonoForm
+                  id={p.id}
+                  telefono={(p as { telefono?: string | null }).telefono ?? ""}
+                />
               ) : null}
 
               {puedeTocar ? <AsignarPasswordForm id={p.id} /> : null}

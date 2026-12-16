@@ -368,9 +368,32 @@ export function lineaViaje(v: Viaje): string {
     .join("\n");
 }
 
-export function saludo(conductor: string | null): string {
-  const pila = (conductor ?? "").trim().split(" ")[0].toLowerCase();
-  return pila ? `Hola ${pila.charAt(0).toUpperCase() + pila.slice(1)}` : "Hola";
+/**
+ * Nombre de pila para saludar. Los choferes del sistema están cargados con el
+ * apellido primero ("Rojas Fernandez Marcelo Adrian" -> Marcelo); los nombres de
+ * la planilla vienen con el nombre primero ("Adolfino Villalba" -> Adolfino).
+ */
+export function nombreDePila(nombre: string | null, apellidoPrimero = false): string {
+  const p = (nombre ?? "").trim().split(/\s+/).filter(Boolean);
+  if (!p.length) return "";
+  const w = apellidoPrimero ? (p.length >= 3 ? p[2] : p[p.length - 1]) : p[0];
+  const l = w.toLowerCase();
+  return l.charAt(0).toUpperCase() + l.slice(1);
+}
+
+export function saludo(conductor: string | null, apellidoPrimero = false): string {
+  const pila = nombreDePila(conductor, apellidoPrimero);
+  return pila ? `Hola ${pila}` : "Hola";
+}
+
+/** "Hoy, martes 15/12" si es hoy; si no, "Miércoles 16/12". */
+export function fechaMensaje(fecha: string): string {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  const dia = new Intl.DateTimeFormat("es-PY", { timeZone: "UTC", weekday: "long" }).format(d);
+  const corta = `${fecha.slice(8, 10)}/${fecha.slice(5, 7)}`;
+  if (fecha === hoyPy()) return `Hoy, ${dia} ${corta}`;
+  if (fecha === sumarDias(hoyPy(), 1)) return `Mañana, ${dia} ${corta}`;
+  return `${dia.charAt(0).toUpperCase() + dia.slice(1)} ${corta}`;
 }
 
 /** Un solo traslado, para mandarlo de a uno. */

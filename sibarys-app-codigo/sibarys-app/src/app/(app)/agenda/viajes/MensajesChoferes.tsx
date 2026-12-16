@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy, MessageCircle } from "lucide-react";
-import { fechaLarga, horaCorta, lineaViaje, saludo, type Viaje } from "@/lib/viajes";
+import { fechaMensaje, horaCorta, lineaViaje, saludo, type Viaje } from "@/lib/viajes";
 
 /** Texto de los viajes del día de cada conductor, listo para pegar en WhatsApp. */
 export default function MensajesChoferes({ fecha, viajes }: { fecha: string; viajes: Viaje[] }) {
@@ -18,7 +18,8 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
   const lista = Array.from(porConductor.entries()).sort(([a], [b]) => a.localeCompare(b));
 
   function texto(nombre: string, vs: Viaje[]) {
-    return `${saludo(nombre)}, tus traslados del ${fechaLarga(fecha).toLowerCase()}:\n\n${vs.map(lineaViaje).join("\n\n")}\n\nPor favor confirmá que los recibiste 👍`;
+    const usuario = vs.some((v) => v.chofer_id);
+    return `${saludo(nombre, usuario)}, tus traslados:\n\n*${fechaMensaje(fecha)}*\n\n${vs.map(lineaViaje).join("\n\n")}\n\nPor favor confirmá que los recibiste.`;
   }
 
   async function copiar(nombre: string, vs: Viaje[]) {
@@ -30,7 +31,7 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
   if (!abierto)
     return (
       <button type="button" className="btn-ghost" onClick={() => setAbierto(true)} disabled={!lista.length}>
-        <MessageCircle size={19} strokeWidth={2.4} /> Traslados del día por conductor
+        <MessageCircle size={19} strokeWidth={2.4} /> Traslados del día por chofer
       </button>
     );
 
@@ -38,9 +39,9 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
     <div className="card w-full space-y-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="font-display text-lg font-extrabold">Todos los traslados del día, por conductor</p>
+          <p className="font-display text-lg font-extrabold">Todos los traslados del día, por chofer</p>
           <p className="text-sm font-semibold text-suave">
-            &quot;Copiar mensaje&quot; copia el texto con <b>todos</b> los traslados del día de ese conductor; después se pega en su WhatsApp.
+            &quot;Copiar mensaje&quot; copia el texto con <b>todos</b> los traslados del día de ese chofer; después se pega en su WhatsApp.
             Para pasar un traslado a la vez, usá el botón <b>Enviar al chofer</b> de cada traslado en la lista.
           </p>
         </div>

@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const VISTAS = [
   { valor: "clientes", nombre: "Por cliente" },
-  { valor: "conductores", nombre: "Por conductor" },
+  { valor: "conductores", nombre: "Por chofer" },
   { valor: "moviles", nombre: "Por móvil" },
   { valor: "control", nombre: "Control" },
 ] as const;
@@ -98,7 +98,7 @@ export default async function ReportesAgendaPage({
     Fecha: fechaCorta(v.fecha),
     Hora: horaCorta(v.hora),
     Cliente: (v.cliente_id && clientes.get(v.cliente_id)) || v.empresa || "",
-    Conductor: v.conductor ?? "",
+    Chofer: v.conductor ?? "",
     Móvil: v.movil ?? "",
     Pasajeros: v.pasajeros ?? "",
     Desde: v.desde ?? "",
@@ -136,14 +136,14 @@ export default async function ReportesAgendaPage({
   } else if (vista === "conductores") {
     hojas = [
       {
-        nombre: "Por conductor",
-        filas: filasCond.map((f) => ({ Conductor: f.nombre, Traslados: f.viajes, Finalizados: f.finalizados, Cancelados: f.cancelados, "Días trabajados": f.dias, "Traslados por día": f.porDia, "Primer horario": f.primera, "Último horario": f.ultima, "Clientes principales": f.clientes })),
+        nombre: "Por chofer",
+        filas: filasCond.map((f) => ({ Chofer: f.nombre, Traslados: f.viajes, Finalizados: f.finalizados, Cancelados: f.cancelados, "Días trabajados": f.dias, "Traslados por día": f.porDia, "Primer horario": f.primera, "Último horario": f.ultima, "Clientes principales": f.clientes })),
       },
-      { nombre: "Detalle de traslados", filas: detalle.filter((d) => d.Conductor) },
+      { nombre: "Detalle de traslados", filas: detalle.filter((d) => d.Chofer) },
     ];
     contenido = (
       <Tabla
-        cols={["Conductor", "Traslados", "Días", "Por día", "Primer horario", "Último", "Clientes principales"]}
+        cols={["Chofer", "Traslados", "Días", "Por día", "Primer horario", "Último", "Clientes principales"]}
         filas={filasCond.map((f) => [
           <span key="n" className="font-extrabold">{f.nombre}</span>,
           num(f.viajes),
@@ -160,14 +160,14 @@ export default async function ReportesAgendaPage({
     hojas = [
       {
         nombre: "Por móvil",
-        filas: filas.map((f) => ({ Móvil: f.nombre, Traslados: f.viajes, "Días de uso": f.dias, Conductores: f.conductores, "Litros cargados": f.litros ?? "", "Gasto en combustible": f.gasto ?? "" })),
+        filas: filas.map((f) => ({ Móvil: f.nombre, Traslados: f.viajes, "Días de uso": f.dias, Choferes: f.conductores, "Litros cargados": f.litros ?? "", "Gasto en combustible": f.gasto ?? "" })),
       },
       { nombre: "Detalle de traslados", filas: detalle.filter((d) => d.Móvil) },
     ];
     contenido = (
       <>
         <Tabla
-          cols={["Móvil", "Traslados", "Días de uso", "Conductores", "Litros", "Gasto combustible"]}
+          cols={["Móvil", "Traslados", "Días de uso", "Choferes", "Litros", "Gasto combustible"]}
           filas={filas.map((f) => [
             <span key="n" className="font-extrabold">
               {f.nombre} {!f.vehiculoId ? <span className="text-xs font-bold text-tenue">(sin vincular)</span> : null}
@@ -212,7 +212,7 @@ export default async function ReportesAgendaPage({
               ])}
             />
           ) : (
-            <p className="px-1 text-sm font-semibold text-ok">Todos los traslados tienen conductor o móvil.</p>
+            <p className="px-1 text-sm font-semibold text-ok">Todos los traslados tienen chofer o móvil.</p>
           )}
         </section>
         <section className="space-y-2">
@@ -282,7 +282,7 @@ export default async function ReportesAgendaPage({
         <Kpi etiqueta="Traslados (sin cancelados)" valor={num(total - cancelados)} />
         <Kpi etiqueta="Finalizados" valor={num(finalizados)} punto="bg-ok" />
         <Kpi etiqueta="Cancelados" valor={`${num(cancelados)} · ${total ? Math.round((cancelados / total) * 100) : 0}%`} punto="bg-neutro" />
-        <Kpi etiqueta="Clientes · conductores" valor={`${filasCli.length} · ${filasCond.length}`} />
+        <Kpi etiqueta="Clientes · choferes" valor={`${filasCli.length} · ${filasCond.length}`} />
       </div>
 
       {dias.length > 1 ? (
