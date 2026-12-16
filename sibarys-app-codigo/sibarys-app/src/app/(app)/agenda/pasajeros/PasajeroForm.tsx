@@ -6,6 +6,7 @@ import { TIPOS_CLIENTE, type PasajeroAgenda, type SedeAgenda, type TipoCliente }
 import type { OpcionParada } from "@/lib/tramos";
 import { guardarPasajero, type Estado } from "../actions";
 import Mensaje from "../Mensaje";
+import UbicacionInput from "@/components/UbicacionInput";
 
 function Guardar({ nuevo }: { nuevo: boolean }) {
   const { pending } = useFormStatus();
@@ -82,10 +83,10 @@ export default function PasajeroForm({
               <span className="label">Dirección de su casa</span>
               <input name="direccion" className="field" defaultValue={pasajero?.direccion ?? ""} />
             </label>
-            <label className="block">
-              <span className="label">Ubicación (link de Google Maps)</span>
-              <input name="ubicacion" className="field" defaultValue={pasajero?.ubicacion ?? ""} placeholder="https://maps.app.goo.gl/…" />
-            </label>
+            <div className="block">
+              <span className="label">Ubicación</span>
+              <UbicacionInput defaultValue={pasajero?.ubicacion} />
+            </div>
           </>
         ) : null}
         <label className="block sm:col-span-2">

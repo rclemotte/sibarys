@@ -5,6 +5,7 @@ import { useFormState, useFormStatus } from "react-dom";
 import type { Lugar } from "@/lib/viajes";
 import { guardarLugar, type Estado } from "./actions";
 import Mensaje from "../Mensaje";
+import UbicacionInput from "@/components/UbicacionInput";
 
 function Guardar({ nuevo }: { nuevo: boolean }) {
   const { pending } = useFormStatus();
@@ -33,10 +34,10 @@ export default function LugarForm({ lugar, nombre }: { lugar?: Lugar; nombre?: s
           <span className="label">Dirección</span>
           <input name="direccion" className="field" defaultValue={lugar?.direccion ?? ""} />
         </label>
-        <label className="block">
-          <span className="label">Ubicación (link de Google Maps)</span>
-          <input name="ubicacion" className="field" defaultValue={lugar?.ubicacion ?? ""} placeholder="https://maps.app.goo.gl/…" />
-        </label>
+        <div className="block">
+          <span className="label">Ubicación</span>
+          <UbicacionInput defaultValue={lugar?.ubicacion} />
+        </div>
       </div>
       <Mensaje estado={estado} />
       <Guardar nuevo={!lugar} />

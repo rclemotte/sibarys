@@ -5,6 +5,7 @@ import { useFormState, useFormStatus } from "react-dom";
 import type { Parada } from "@/lib/tramos";
 import { guardarParada, type Estado } from "./actions";
 import Mensaje from "../Mensaje";
+import UbicacionInput from "@/components/UbicacionInput";
 
 function Guardar({ nueva }: { nueva: boolean }) {
   const { pending } = useFormStatus();
@@ -38,10 +39,10 @@ export default function ParadaForm({ tramoId, parada }: { tramoId: string; parad
           <span className="label">Dirección o referencia</span>
           <input name="direccion" className="field" defaultValue={parada?.direccion ?? ""} placeholder="Ej. Frente al Super 6" />
         </label>
-        <label className="block">
-          <span className="label">Ubicación (link de Maps)</span>
-          <input name="ubicacion" className="field" defaultValue={parada?.ubicacion ?? ""} placeholder="https://maps.app.goo.gl/…" />
-        </label>
+        <div className="block">
+          <span className="label">Ubicación</span>
+          <UbicacionInput defaultValue={parada?.ubicacion} />
+        </div>
       </div>
       <Mensaje estado={estado} />
       <Guardar nueva={!parada} />

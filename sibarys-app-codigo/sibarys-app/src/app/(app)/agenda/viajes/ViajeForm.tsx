@@ -8,6 +8,7 @@ import { DOMICILIO, type Viaje } from "@/lib/viajes";
 import { crearLugar, crearPasajeroRapido, guardarViaje, type Estado } from "./actions";
 import Combo, { type Opcion } from "../Combo";
 import type { DatosForm } from "./sugerencias";
+import UbicacionInput from "@/components/UbicacionInput";
 
 function Botones({ nuevo }: { nuevo: boolean }) {
   const { pending } = useFormStatus();
@@ -264,10 +265,10 @@ export default function ViajeForm({
                 <input name="a_dir" className="field" />
               </label>
             </div>
-            <label className="block">
-              <span className="label">Ubicación (link de Google Maps)</span>
-              <input name="a_ubi" className="field" placeholder="https://maps.app.goo.gl/…" />
-            </label>
+            <div className="block">
+              <span className="label">Ubicación</span>
+              <UbicacionInput name="a_ubi" campoDireccion="a_dir" />
+            </div>
             <p className="text-xs font-semibold text-suave">Solo nombre y apellido, sin títulos (CMT, Sr., Dr.).</p>
             {errorAlta ? <p className="text-sm font-bold text-error">{errorAlta}</p> : null}
             <button className="btn-primary">Agregar pasajero</button>
@@ -292,10 +293,10 @@ export default function ViajeForm({
               <span className="label">Dirección</span>
               <input name="l_dir" className="field" />
             </label>
-            <label className="block">
-              <span className="label">Ubicación (link de Google Maps)</span>
-              <input name="l_ubi" className="field" placeholder="https://maps.app.goo.gl/…" />
-            </label>
+            <div className="block">
+              <span className="label">Ubicación</span>
+              <UbicacionInput name="l_ubi" campoDireccion="l_dir" />
+            </div>
             <p className="text-xs font-semibold text-suave">Revisá que no exista ya con otro nombre. Queda para todos.</p>
             {errorAlta ? <p className="text-sm font-bold text-error">{errorAlta}</p> : null}
             <button className="btn-primary">Agregar lugar</button>
