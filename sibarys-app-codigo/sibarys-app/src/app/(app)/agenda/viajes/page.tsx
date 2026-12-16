@@ -134,15 +134,6 @@ export default async function ViajesPage({
     <div className="space-y-5">
       <Encabezado titulo="Traslados" subtitulo="Agenda del día" />
 
-      {/* Fecha fija arriba al bajar */}
-      <div className="sticky top-0 z-30 -mx-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-linea bg-fondo/95 px-4 py-3 backdrop-blur lg:mx-0 lg:rounded-2xl lg:border lg:px-5">
-        <SelectorFecha fecha={fecha} hoy={hoy} />
-        <p className="font-display text-xl font-extrabold lg:text-2xl">
-          {fechaLarga(fecha)}
-          {fecha === hoy ? <span className="ml-2 align-middle text-sm font-extrabold text-brand-dark">· HOY</span> : null}
-        </p>
-      </div>
-
       <AgendaNav />
 
       {error ? (
@@ -165,6 +156,15 @@ export default async function ViajesPage({
         <GenerarViajes hoy={fecha} fecha={fecha} />
         {activos.length ? <CopiarDia fecha={fecha} /> : null}
         {activos.length ? <MensajesChoferes fecha={fecha} viajes={activos} /> : null}
+      </div>
+
+      {/* Fecha (queda fija arriba al bajar) */}
+      <div className="sticky top-0 z-30 -mx-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-linea bg-fondo/95 px-4 py-3 backdrop-blur lg:mx-0 lg:rounded-2xl lg:border lg:px-5">
+        <SelectorFecha fecha={fecha} hoy={hoy} />
+        <p className="font-display text-xl font-extrabold lg:text-2xl">
+          {fechaLarga(fecha)}
+          {fecha === hoy ? <span className="ml-2 align-middle text-sm font-extrabold text-brand-dark">· HOY</span> : null}
+        </p>
       </div>
 
       <form className="flex flex-wrap items-center gap-2" action="/agenda/viajes">
