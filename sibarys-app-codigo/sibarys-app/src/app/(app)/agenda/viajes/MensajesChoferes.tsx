@@ -31,7 +31,7 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
   if (!abierto)
     return (
       <button type="button" className="btn-ghost" onClick={() => setAbierto(true)} disabled={!lista.length}>
-        <MessageCircle size={19} strokeWidth={2.4} /> Traslados del día por chofer
+        <MessageCircle size={19} strokeWidth={2.4} /> Traslados del día por conductor
       </button>
     );
 
@@ -39,10 +39,10 @@ export default function MensajesChoferes({ fecha, viajes }: { fecha: string; via
     <div className="card w-full space-y-3 p-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="font-display text-lg font-extrabold">Todos los traslados del día, por chofer</p>
+          <p className="font-display text-lg font-extrabold">Todos los traslados del día, por conductor</p>
           <p className="text-sm font-semibold text-suave">
-            &quot;Copiar mensaje&quot; copia el texto con <b>todos</b> los traslados del día de ese chofer; después se pega en su WhatsApp.
-            Para pasar un traslado a la vez, usá el botón <b>Enviar al chofer</b> de cada traslado en la lista.
+            &quot;Copiar mensaje&quot; copia el texto con <b>todos</b> los traslados del día de ese conductor; después se pega en su WhatsApp.
+            Para pasar un traslado a la vez, usá el botón <b>Enviar al conductor</b> de cada traslado en la lista.
           </p>
         </div>
         <button type="button" className="btn-chico bg-neutro-suave text-suave" onClick={() => setAbierto(false)}>

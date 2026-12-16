@@ -137,7 +137,7 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
       ["Pasajeros", antes.pasajeros, d.pasajeros],
       ["Desde", antes.desde, d.desde],
       ["Hasta", antes.hasta, d.hasta],
-      ["Chofer", antes.conductor, d.conductor],
+      ["Conductor", antes.conductor, d.conductor],
       ["Móvil", antes.movil, d.movil],
       ["Espera", antes.espera, d.espera],
       ["Otros datos", antes.notas, d.notas],
@@ -292,7 +292,7 @@ export type ResultadoImportar = { error?: string; nuevos?: number; repetidos?: n
 
 /**
  * Importa un lote de filas de la planilla. Las que ya estaban (misma clave)
- * no se duplican. Reconoce chofer, móvil y cliente cuando puede.
+ * no se duplican. Reconoce conductor, móvil y cliente cuando puede.
  */
 export async function importarViajes(filas: FilaImportarViaje[]): Promise<ResultadoImportar> {
   const { supabase, yo, ok } = await requireAdmin();

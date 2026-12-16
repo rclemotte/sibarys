@@ -99,7 +99,7 @@ export default function HorarioForm({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="label">Chofer</span>
+          <span className="label">Conductor</span>
           <input name="conductor" list={lc} className="field" defaultValue={horario?.conductor ?? ""} placeholder="Vacío = sin asignar" autoComplete="off" />
         </label>
         <label className="block">
@@ -115,7 +115,7 @@ export default function HorarioForm({
       {rotacion ? (
         <div className="grid gap-3 rounded-2xl bg-fondo p-3 sm:grid-cols-3">
           <label className="block">
-            <span className="label">Otro chofer</span>
+            <span className="label">Otro conductor</span>
             <input name="conductor_alt" list={lc} className="field" defaultValue={horario?.conductor_alt ?? ""} required autoComplete="off" />
           </label>
           <label className="block">

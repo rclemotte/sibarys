@@ -42,7 +42,7 @@ export default async function LugaresPage() {
           <MapPin size={20} className="text-brand" /> Nuevo lugar
         </h2>
         <p className="mb-3 text-sm font-semibold text-suave">
-          Cada lugar se escribe una sola vez y se elige de la lista al cargar un traslado. Con la ubicación de Maps, el chofer recibe el link.
+          Cada lugar se escribe una sola vez y se elige de la lista al cargar un traslado. Con la ubicación de Maps, el conductor recibe el link.
           &quot;DOMICILIO&quot; no hace falta cargarlo: usa la dirección de cada pasajero.
         </p>
         <LugarForm />

@@ -112,7 +112,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
       { href: "/admin/mantenimiento", label: "Mantenimiento", icono: Wrench, texto: "Servicios por kilometraje", admin: true },
       { href: "/admin/marcas", label: "Marcas y modelos", icono: Tag, texto: "Marcas y modelos de la flota", admin: true },
       { href: "/admin/empresas", label: "Empresas", icono: Building2, texto: "Empresas de alquiler", admin: true },
-      { href: "/admin/choferes", label: "Choferes y usuarios", icono: Users, texto: "Usuarios, permisos y contraseñas", admin: true },
+      { href: "/admin/choferes", label: "Conductores y usuarios", icono: Users, texto: "Usuarios, permisos y contraseñas", admin: true },
     ],
   },
 ];

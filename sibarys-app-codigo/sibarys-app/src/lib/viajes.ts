@@ -215,7 +215,7 @@ export function claveImport(v: FilaPlanilla): string {
     .join("|");
 }
 
-/* ------------------------ Reconocer chofer y móvil ------------------------ */
+/* ------------------------ Reconocer conductor y móvil ------------------------ */
 
 export type ChoferRef = { id: string; nombre: string };
 export type VehiculoRef = { id: string; nombre: string; patente: string; modelo?: string | null };
@@ -369,7 +369,7 @@ export function lineaViaje(v: Viaje): string {
 }
 
 /**
- * Nombre de pila para saludar. Los choferes del sistema están cargados con el
+ * Nombre de pila para saludar. Los conductores del sistema están cargados con el
  * apellido primero ("Rojas Fernandez Marcelo Adrian" -> Marcelo); los nombres de
  * la planilla vienen con el nombre primero ("Adolfino Villalba" -> Adolfino).
  */

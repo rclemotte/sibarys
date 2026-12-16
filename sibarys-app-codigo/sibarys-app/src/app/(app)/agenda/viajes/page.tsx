@@ -33,7 +33,7 @@ function cruces(viajes: Viaje[]): Map<string, string> {
       const mismoMovil = a.movil && normalizar(a.movil) === normalizar(b.movil);
       const mismoRecorrido = normalizar(a.desde) === normalizar(b.desde) && normalizar(a.hasta) === normalizar(b.hasta);
       if ((mismoCond || mismoMovil) && !mismoRecorrido) {
-        const q = mismoCond ? "chofer" : "móvil";
+        const q = mismoCond ? "conductor" : "móvil";
         res.set(a.id, `Mismo ${q} a las ${horaCorta(b.hora)}`);
         res.set(b.id, `Mismo ${q} a las ${horaCorta(a.hora)}`);
       }
@@ -170,7 +170,7 @@ export default async function ViajesPage({
       <form className="flex flex-wrap items-center gap-2" action="/agenda/viajes">
         <input type="hidden" name="fecha" value={fecha} />
         {filtroEstado ? <input type="hidden" name="estado" value={filtroEstado} /> : null}
-        <input name="q" defaultValue={searchParams.q ?? ""} placeholder="Buscar cliente, chofer, móvil, pasajero…" autoComplete="off" className="field min-w-[16rem] max-w-md flex-1" />
+        <input name="q" defaultValue={searchParams.q ?? ""} placeholder="Buscar cliente, conductor, móvil, pasajero…" autoComplete="off" className="field min-w-[16rem] max-w-md flex-1" />
         <div className="sin-barra -mx-4 flex w-full gap-2 overflow-x-auto px-4 py-1 lg:mx-0 lg:px-0 xl:w-auto">
           <Link href={link({ estado: "", q: searchParams.q ?? "" })} className={!filtroEstado ? "chip-on" : "chip"}>
             Todos
@@ -196,7 +196,7 @@ export default async function ViajesPage({
                 <tr>
                   <th className="px-3 py-3">Hora</th>
                   <th className="px-3 py-3">Cliente</th>
-                  <th className="px-3 py-3">Chofer</th>
+                  <th className="px-3 py-3">Conductor</th>
                   <th className="px-3 py-3">Móvil</th>
                   <th className="px-3 py-3">Pasajeros</th>
                   <th className="px-3 py-3">Desde → Hasta</th>

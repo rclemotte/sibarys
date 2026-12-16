@@ -14,5 +14,5 @@ export const ADMIN_TABS: { href: string; label: string; permiso?: Permiso }[] = 
   { href: "/admin/emblemas", label: "Emblemas", permiso: "puede_editar_catalogos" },
   { href: "/admin/estaciones", label: "Estaciones", permiso: "puede_editar_catalogos" },
   { href: "/admin/tarifas", label: "Precios", permiso: "puede_editar_catalogos" },
-  { href: "/admin/choferes", label: "Choferes", permiso: "puede_gestionar_usuarios" },
+  { href: "/admin/choferes", label: "Conductores", permiso: "puede_gestionar_usuarios" },
 ];

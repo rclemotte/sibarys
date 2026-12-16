@@ -82,7 +82,7 @@ const CATALOGOS: {
   },
   {
     clave: "usuarios",
-    titulo: "Choferes y usuarios",
+    titulo: "Conductores y usuarios",
     hoja: "Usuarios",
     filas: async (s) => {
       const { data, error } = await s

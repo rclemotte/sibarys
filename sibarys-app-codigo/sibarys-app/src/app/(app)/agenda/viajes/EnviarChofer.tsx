@@ -59,7 +59,7 @@ async function imagen(v: Viaje, d: DatosEnvio): Promise<Blob> {
     ["PASAJEROS", d.pasajeros.length ? d.pasajeros.map((p) => p.nombre).join(" · ") : v.pasajeros ?? "—"],
     ["DESDE", v.desde ?? "—"],
     ["HASTA", v.hasta ?? "—"],
-    ["CHOFER", v.conductor ?? "Sin asignar"],
+    ["CONDUCTOR", v.conductor ?? "Sin asignar"],
     ["MÓVIL", v.movil ?? "—"],
   ];
   if (v.espera) filas.push(["ESPERA", v.espera]);
@@ -121,7 +121,7 @@ async function imagen(v: Viaje, d: DatosEnvio): Promise<Blob> {
 }
 
 /**
- * Manda el traslado al chofer: copia la imagen del traslado y abre su chat
+ * Manda el traslado al conductor: copia la imagen del traslado y abre su chat
  * de WhatsApp con el texto (con links de Maps). En el celular se comparte la imagen.
  */
 export default function EnviarChofer({ viaje, datos }: { viaje: Viaje; datos: DatosEnvio }) {
@@ -146,13 +146,13 @@ export default function EnviarChofer({ viaje, datos }: { viaje: Viaje; datos: Da
         window.open(`https://wa.me/${tel}?text=${encodeURIComponent(t)}`, "_blank", "noopener");
         setMsg("Imagen copiada: pegala en el chat (Ctrl+V)");
       } else {
-        setMsg("El chofer no tiene teléfono cargado. Imagen copiada.");
+        setMsg("El conductor no tiene teléfono cargado. Imagen copiada.");
       }
     } catch {
       // Si el navegador no deja copiar imágenes, al menos el texto
       await navigator.clipboard.writeText(t).catch(() => {});
       if (tel) window.open(`https://wa.me/${tel}?text=${encodeURIComponent(t)}`, "_blank", "noopener");
-      setMsg(tel ? "Se abrió el chat con el texto" : "Texto copiado (sin teléfono del chofer)");
+      setMsg(tel ? "Se abrió el chat con el texto" : "Texto copiado (sin teléfono del conductor)");
     }
     setTimeout(() => setMsg(null), 5000);
   }
@@ -162,10 +162,10 @@ export default function EnviarChofer({ viaje, datos }: { viaje: Viaje; datos: Da
       <button
         type="button"
         onClick={enviar}
-        title={tel ? "Copiar la imagen del traslado y abrir el WhatsApp del chofer" : "El chofer no tiene teléfono cargado"}
+        title={tel ? "Copiar la imagen del traslado y abrir el WhatsApp del conductor" : "El conductor no tiene teléfono cargado"}
         className={`btn-chico whitespace-nowrap ${msg ? "bg-ok-suave text-ok" : "bg-[#25D366] text-white"}`}
       >
-        {msg ? <Check size={15} /> : <Send size={15} />} {msg ? "Listo" : "Enviar al chofer"}
+        {msg ? <Check size={15} /> : <Send size={15} />} {msg ? "Listo" : "Enviar al conductor"}
       </button>
       {msg ? <span className="max-w-[180px] text-[11px] font-bold leading-tight text-ok">{msg}</span> : null}
     </span>

@@ -78,7 +78,7 @@ export default function NuevoUsuarioForm({
         <div>
           <label className="label">Rol</label>
           <select name="rol" className="field" defaultValue="chofer">
-            <option value="chofer">Chofer</option>
+            <option value="chofer">Conductor</option>
             {puedeCrearAdmin ? (
               <>
                 <option value="admin">Administrador</option>
