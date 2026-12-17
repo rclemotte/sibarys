@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { esAdminRol, perfilActual } from "@/lib/permisos";
+import { esAdminRol, perfilActual, tienePermiso } from "@/lib/permisos";
 import { esTipoCliente, texto } from "@/lib/agenda";
 import {
   DOMICILIO,
@@ -231,7 +231,12 @@ export async function cambiarEstado(f: FormData) {
   const id = String(f.get("id"));
   const estado = String(f.get("estado"));
   if (!esEstado(estado)) return;
+  // Cancelar (o reactivar un cancelado) solo con permiso del súper admin.
   const { data: antes } = await supabase.from("agenda_viajes").select("estado").eq("id", id).maybeSingle();
+  if ((estado === "cancelado" || antes?.estado === "cancelado") && !tienePermiso(yo, "puede_anular_traslados")) {
+    revalidar();
+    return;
+  }
   const { error } = await supabase
     .from("agenda_viajes")
     .update({ estado, actualizado_en: new Date().toISOString(), actualizado_por: yo?.id ?? null })
@@ -242,8 +247,8 @@ export async function cambiarEstado(f: FormData) {
 }
 
 export async function eliminarViaje(f: FormData) {
-  const { supabase, ok } = await requireAdmin();
-  if (!ok) return;
+  const { supabase, yo, ok } = await requireAdmin();
+  if (!ok || !tienePermiso(yo, "puede_anular_traslados")) return;
   const id = String(f.get("id"));
   const fecha = String(f.get("fecha") || "");
   await supabase.from("agenda_viajes").delete().eq("id", id);
@@ -407,7 +412,8 @@ export type PlanCliente = {
  * cada empresa en la planilla, para que los viajes queden vinculados.
  */
 export async function prepararClientes(plan: PlanCliente[]): Promise<Estado & { creados?: number }> {
-  const { supabase, ok } = await requireAdmin();
+  const { supabase, yo, ok: esAdmin } = await requireAdmin();
+  const ok = esAdmin && tienePermiso(yo, "puede_gestionar_clientes");
   if (!ok) return { error: "Solo la administración puede hacer esto." };
   const { data: cs, error } = await supabase.from("agenda_clientes").select("id, nombre");
   if (error) return { error: errorDb(error) };

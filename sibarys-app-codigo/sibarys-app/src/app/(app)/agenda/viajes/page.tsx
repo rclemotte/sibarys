@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowRight, CalendarDays, Car, Database, Info, Plus, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { perfilActual } from "@/lib/permisos";
+import { perfilActual, tienePermiso } from "@/lib/permisos";
 import { ESTADOS, LISTA_ESTADOS, esEstado, esFecha, fechaLarga, horaCorta, hoyPy, normalizar, type Viaje } from "@/lib/viajes";
 import Encabezado from "@/components/ui/Encabezado";
 import Etiqueta from "@/components/ui/Etiqueta";
@@ -56,6 +56,7 @@ export default async function ViajesPage({
   const q = normalizar(searchParams.q);
   const supabase = createClient();
   const yo = await perfilActual(supabase);
+  const puedeAnular = tienePermiso(yo, "puede_anular_traslados");
 
   const leer = () =>
     supabase
@@ -199,7 +200,8 @@ export default async function ViajesPage({
                   <th className="px-3 py-3">Conductor</th>
                   <th className="px-3 py-3">Móvil</th>
                   <th className="px-3 py-3">Pasajeros</th>
-                  <th className="px-3 py-3">Desde → Hasta</th>
+                  <th className="px-3 py-3">Desde</th>
+                  <th className="px-3 py-3">Hasta</th>
                   <th className="px-3 py-3">Estado</th>
                 </tr>
               </thead>
@@ -231,16 +233,14 @@ export default async function ViajesPage({
                         </Link>
                         {v.notas ? <span className="block text-xs text-suave">{v.notas}</span> : null}
                       </td>
+                      <td className="px-3 py-3">{v.desde ?? "—"}</td>
                       <td className="px-3 py-3">
-                        <span className="block">{v.desde ?? "—"}</span>
-                        <span className="flex items-center gap-1 font-bold">
-                          <ArrowRight size={13} className="shrink-0 text-brand" /> {v.hasta ?? "—"}
-                        </span>
+                        {v.hasta ?? "—"}
                         {v.espera ? <span className="block text-xs text-suave">Espera: {v.espera}</span> : null}
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex flex-col items-start gap-1.5">
-                          <EstadoRapido id={v.id} estado={v.estado} />
+                          <EstadoRapido id={v.id} estado={v.estado} puedeAnular={puedeAnular} />
                           {v.conductor && v.estado === "asignado" ? <EnviarChofer viaje={v} datos={envio(v)} /> : null}
                         </div>
                       </td>
@@ -292,7 +292,7 @@ export default async function ViajesPage({
                 </Link>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="flex-1">
-                    <EstadoRapido id={v.id} estado={v.estado} />
+                    <EstadoRapido id={v.id} estado={v.estado} puedeAnular={puedeAnular} />
                   </div>
                   {v.conductor && v.estado === "asignado" ? <EnviarChofer viaje={v} datos={envio(v)} /> : null}
                 </div>

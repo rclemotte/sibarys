@@ -10,11 +10,13 @@ import SelectorCliente from "./SelectorCliente";
 import PasajeroForm from "./PasajeroForm";
 import ImportarPasajeros from "./ImportarPasajeros";
 import ListaPasajeros from "./ListaPasajeros";
+import { perfilActual, tienePermiso } from "@/lib/permisos";
 
 export const dynamic = "force-dynamic";
 
 export default async function PasajerosPage({ searchParams }: { searchParams: { cliente?: string } }) {
   const supabase = createClient();
+  const puedeClientes = tienePermiso(await perfilActual(supabase), "puede_gestionar_clientes");
   const { data, error } = await supabase.from("agenda_clientes").select("*").eq("activo", true).order("nombre");
   const clientes = (data || []) as ClienteAgenda[];
   const cliente = clientes.find((c) => c.id === searchParams.cliente) ?? (clientes.length === 1 ? clientes[0] : undefined);
@@ -54,9 +56,11 @@ export default async function PasajerosPage({ searchParams }: { searchParams: { 
           titulo="Primero cargá un cliente"
           texto="Los pasajeros se cargan dentro de cada cliente."
           accion={
-            <Link href="/agenda/clientes?nuevo=1" className="btn-primary">
-              Nuevo cliente
-            </Link>
+            puedeClientes ? (
+              <Link href="/agenda/clientes?nuevo=1" className="btn-primary">
+                Nuevo cliente
+              </Link>
+            ) : undefined
           }
         />
       ) : !cliente ? (

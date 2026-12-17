@@ -9,11 +9,13 @@ import { alternarCliente, alternarSede, eliminarCliente } from "../../actions";
 import UnirCliente from "../UnirCliente";
 import ClienteForm from "../ClienteForm";
 import SedeForm from "../SedeForm";
+import { perfilActual, tienePermiso } from "@/lib/permisos";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClientePage({ params }: { params: { id: string } }) {
   const supabase = createClient();
+  const puedeClientes = tienePermiso(await perfilActual(supabase), "puede_gestionar_clientes");
   const { data } = await supabase.from("agenda_clientes").select("*").eq("id", params.id).maybeSingle();
   if (!data) notFound();
   const cliente = data as ClienteAgenda;
@@ -114,6 +116,8 @@ export default async function ClientePage({ params }: { params: { id: string } }
         </div>
       </section>
 
+      {puedeClientes ? (
+      <>
       <section className="space-y-3">
         <h2 className="px-1 font-display text-lg font-extrabold">Datos del cliente</h2>
         <ClienteForm cliente={cliente} />
@@ -145,6 +149,8 @@ export default async function ClientePage({ params }: { params: { id: string } }
           </form>
         </details>
       </section>
+      </>
+      ) : null}
     </div>
   );
 }

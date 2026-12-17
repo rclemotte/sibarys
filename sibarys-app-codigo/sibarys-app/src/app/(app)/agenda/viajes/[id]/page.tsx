@@ -7,11 +7,13 @@ import Etiqueta from "@/components/ui/Etiqueta";
 import ViajeForm from "../ViajeForm";
 import { cargarDatosForm } from "../sugerencias";
 import { eliminarViaje } from "../actions";
+import { perfilActual, tienePermiso } from "@/lib/permisos";
 
 export const dynamic = "force-dynamic";
 
 export default async function ViajePage({ params }: { params: { id: string } }) {
   const supabase = createClient();
+  const puedeAnular = tienePermiso(await perfilActual(supabase), "puede_anular_traslados");
   const { data } = await supabase.from("agenda_viajes").select("*").eq("id", params.id).maybeSingle();
   if (!data) notFound();
   const viaje = data as Viaje;
@@ -63,6 +65,7 @@ export default async function ViajePage({ params }: { params: { id: string } }) 
         </section>
       ) : null}
 
+      {puedeAnular ? (
       <details className="text-sm">
         <summary className="cursor-pointer font-bold text-suave">Eliminar traslado</summary>
         <form action={eliminarViaje} className="mt-2 flex flex-wrap items-center gap-2">
@@ -74,6 +77,7 @@ export default async function ViajePage({ params }: { params: { id: string } }) 
           </button>
         </form>
       </details>
+      ) : null}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { esAdminRol, perfilActual } from "@/lib/permisos";
+import { esAdminRol, perfilActual, tienePermiso } from "@/lib/permisos";
 import { esTipoCliente, normalizarCedula, texto } from "@/lib/agenda";
 import { normalizar } from "@/lib/viajes";
 
@@ -12,8 +12,10 @@ export type Estado = { error?: string; success?: string };
 async function requireAdmin() {
   const supabase = createClient();
   const yo = await perfilActual(supabase);
-  return { supabase, ok: esAdminRol(yo?.rol) };
+  return { supabase, ok: esAdminRol(yo?.rol), clientes: tienePermiso(yo, "puede_gestionar_clientes") };
 }
+
+const SIN_PERMISO_CLIENTES = "Solo el súper admin (o quien él habilite) puede crear o cambiar clientes.";
 
 function errorDb(e: { code?: string; message: string }, repetido: string): string {
   if (e.code === "23505") return repetido;
@@ -42,8 +44,9 @@ function datosCliente(f: FormData) {
 }
 
 export async function guardarCliente(_prev: Estado, f: FormData): Promise<Estado> {
-  const { supabase, ok } = await requireAdmin();
+  const { supabase, ok, clientes } = await requireAdmin();
   if (!ok) return { error: "Solo la administración puede cargar clientes." };
+  if (!clientes) return { error: SIN_PERMISO_CLIENTES };
   const id = texto(f.get("id"));
   const d = datosCliente(f);
   if (!d.nombre) return { error: "Ingresá el nombre del cliente." };
@@ -62,8 +65,8 @@ export async function guardarCliente(_prev: Estado, f: FormData): Promise<Estado
 }
 
 export async function alternarCliente(f: FormData) {
-  const { supabase, ok } = await requireAdmin();
-  if (!ok) return;
+  const { supabase, ok, clientes } = await requireAdmin();
+  if (!ok || !clientes) return;
   const id = String(f.get("id"));
   const activo = f.get("activo") === "true";
   await supabase.from("agenda_clientes").update({ activo: !activo }).eq("id", id);
@@ -250,8 +253,9 @@ export async function importarPasajeros(clienteId: string, filas: FilaImportar[]
  * plantas, pasajeros, tarifas y formas de escribirlo al cliente elegido y lo borra.
  */
 export async function unirClientes(_prev: Estado, f: FormData): Promise<Estado> {
-  const { supabase, ok } = await requireAdmin();
+  const { supabase, ok, clientes } = await requireAdmin();
   if (!ok) return { error: "Solo la administración puede unir clientes." };
+  if (!clientes) return { error: SIN_PERMISO_CLIENTES };
   const origen = texto(f.get("id"));
   const destino = texto(f.get("destino"));
   if (!origen || !destino) return { error: "Elegí con qué cliente unirlo." };
@@ -280,8 +284,8 @@ export async function unirClientes(_prev: Estado, f: FormData): Promise<Estado> 
 
 /** Elimina un cliente. Sus viajes quedan (con la empresa escrita), sin vincular. */
 export async function eliminarCliente(f: FormData) {
-  const { supabase, ok } = await requireAdmin();
-  if (!ok) return;
+  const { supabase, ok, clientes } = await requireAdmin();
+  if (!ok || !clientes) return;
   const id = String(f.get("id"));
   await supabase.from("agenda_clientes").delete().eq("id", id);
   revalidar();

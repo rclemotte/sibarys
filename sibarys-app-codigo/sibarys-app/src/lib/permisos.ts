@@ -1,8 +1,8 @@
 // Roles y permisos de la app.
 //
-// - superadmin: puede todo y decide qué puede editar cada admin.
-// - admin: gestiona la flota, pero solo edita lo que el superadmin le habilitó.
-// - chofer: registra sus cargas.
+// - superadmin: puede todo y decide qué puede hacer cada coordinador (admin).
+// - admin (coordinador): gestiona, pero solo lo que el superadmin le habilitó.
+// - chofer (conductor): registra sus cargas.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -12,7 +12,15 @@ export type Permiso =
   | "puede_editar_vehiculos"
   | "puede_corregir_km"
   | "puede_gestionar_usuarios"
-  | "puede_editar_catalogos";
+  | "puede_editar_catalogos"
+  | "puede_gestionar_clientes"
+  | "puede_anular_traslados";
+
+/**
+ * Permisos que el coordinador NO tiene salvo que el superadmin se los dé
+ * (los demás arrancan habilitados).
+ */
+const RESTRINGIDOS: Permiso[] = ["puede_gestionar_clientes", "puede_anular_traslados"];
 
 /** Lista de permisos editables, con su texto para la pantalla. */
 export const PERMISOS: { campo: Permiso; label: string }[] = [
@@ -23,11 +31,19 @@ export const PERMISOS: { campo: Permiso; label: string }[] = [
   { campo: "puede_corregir_km", label: "Corregir datos de cargas (km, litros, total, etc.)" },
   {
     campo: "puede_gestionar_usuarios",
-    label: "Crear y dar de baja choferes, cambiarles la contraseña",
+    label: "Crear y dar de baja conductores, cambiarles la contraseña",
   },
   {
     campo: "puede_editar_catalogos",
     label: "Editar catálogos (combustibles, marcas, empresas, emblemas, estaciones)",
+  },
+  {
+    campo: "puede_gestionar_clientes",
+    label: "Agenda: crear, editar, unir y eliminar clientes",
+  },
+  {
+    campo: "puede_anular_traslados",
+    label: "Agenda: cancelar y eliminar traslados ya cargados",
   },
 ];
 
@@ -57,7 +73,9 @@ export function tienePermiso(
   if (!perfil) return false;
   if (perfil.rol === "superadmin") return true;
   if (perfil.rol !== "admin") return false;
-  return perfil[permiso] !== false;
+  const v = perfil[permiso];
+  if (RESTRINGIDOS.includes(permiso)) return v === true;
+  return v !== false;
 }
 
 /** Perfil del usuario logueado (con rol y permisos). */

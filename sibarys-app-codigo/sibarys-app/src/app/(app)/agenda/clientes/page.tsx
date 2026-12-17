@@ -8,11 +8,13 @@ import Vacio from "@/components/ui/Vacio";
 import Aviso from "@/components/ui/Aviso";
 import AgendaNav from "../AgendaNav";
 import ClienteForm from "./ClienteForm";
+import { perfilActual, tienePermiso } from "@/lib/permisos";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClientesPage({ searchParams }: { searchParams: { nuevo?: string } }) {
   const supabase = createClient();
+  const puedeClientes = tienePermiso(await perfilActual(supabase), "puede_gestionar_clientes");
   const [{ data, error }, { data: sedes }, { data: pasajeros }] = await Promise.all([
     supabase.from("agenda_clientes").select("*").order("activo", { ascending: false }).order("nombre"),
     supabase.from("agenda_sedes").select("cliente_id").eq("activo", true),
@@ -39,7 +41,11 @@ export default async function ClientesPage({ searchParams }: { searchParams: { n
         </Aviso>
       ) : null}
 
-      {mostrarForm ? (
+      {!puedeClientes ? (
+        <p className="px-1 text-sm font-semibold text-suave">
+          Los clientes nuevos los carga el súper admin. Si falta uno, pedíselo.
+        </p>
+      ) : mostrarForm ? (
         <section>
           <h2 className="mb-2 px-1 font-display text-lg font-extrabold">Nuevo cliente</h2>
           <ClienteForm />
