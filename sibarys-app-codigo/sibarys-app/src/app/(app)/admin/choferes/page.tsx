@@ -4,7 +4,8 @@ import type { Perfil } from "@/lib/types";
 import EncabezadoAdmin from "@/components/EncabezadoAdmin";
 import NuevoUsuarioForm from "./NuevoUsuarioForm";
 import AsignarPasswordForm from "./AsignarPasswordForm";
-import { cambiarRol, guardarPermisos, toggleActivo } from "./actions";
+import { guardarPermisos, toggleActivo } from "./actions";
+import RolSelect from "./RolSelect";
 import TelefonoForm from "./TelefonoForm";
 import BuscarPersona from "./BuscarPersona";
 import {
@@ -86,13 +87,8 @@ export default async function ChoferesPage() {
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
-                  {esSuper && !soyYo && p.rol !== "superadmin" ? (
-                    <form action={cambiarRol}>
-                      <input type="hidden" name="id" value={p.id} />
-                      <button className={btn}>
-                        {p.rol === "admin" ? "→ Conductor" : "→ Coordinador"}
-                      </button>
-                    </form>
+                  {esSuper && !soyYo ? (
+                    <RolSelect id={p.id} rol={p.rol ?? "chofer"} nombre={p.nombre_completo || "este usuario"} />
                   ) : null}
                   {puedeTocar && !soyYo ? (
                     <form action={toggleActivo}>

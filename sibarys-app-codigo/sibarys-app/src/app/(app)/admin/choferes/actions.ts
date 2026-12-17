@@ -167,7 +167,10 @@ export async function asignarPassword(
   return { success: "Contraseña actualizada." };
 }
 
-/** Chofer <-> Admin. Solo el superadmin. No aplica a superadmins ni a uno mismo. */
+/**
+ * Cambia el rol de otro usuario: conductor, coordinador o súper admin.
+ * Solo el súper admin, y nunca sobre uno mismo (así siempre queda al menos uno).
+ */
 export async function cambiarRol(formData: FormData) {
   const { supabase, yo, esSuper } = await gestor();
   if (!esSuper || !yo) return;
@@ -175,9 +178,16 @@ export async function cambiarRol(formData: FormData) {
   const id = String(formData.get("id"));
   if (id === yo.id) return;
   const otro = await rolDe(supabase, id);
-  if (!otro || esSuperadmin(otro.rol)) return;
+  if (!otro) return;
 
-  const siguiente = otro.rol === "admin" ? "chofer" : "admin";
+  const pedido = String(formData.get("rol") || "");
+  const siguiente =
+    pedido === "chofer" || pedido === "admin" || pedido === "superadmin"
+      ? pedido
+      : otro.rol === "admin"
+        ? "chofer"
+        : "admin";
+  if (siguiente === otro.rol) return;
   await supabase.from("perfiles").update({ rol: siguiente }).eq("id", id);
   revalidatePath("/admin/choferes");
 }
