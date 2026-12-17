@@ -96,6 +96,6 @@ export async function perfilActual(
 
 export function textoRol(rol: string | null | undefined): string {
   if (rol === "superadmin") return "Súper admin";
-  if (rol === "admin") return "Administrador";
+  if (rol === "admin") return "Coordinador";
   return "Conductor";
 }

@@ -81,7 +81,7 @@ export default function NuevoUsuarioForm({
             <option value="chofer">Conductor</option>
             {puedeCrearAdmin ? (
               <>
-                <option value="admin">Administrador</option>
+                <option value="admin">Coordinador</option>
                 <option value="superadmin">Súper admin</option>
               </>
             ) : null}

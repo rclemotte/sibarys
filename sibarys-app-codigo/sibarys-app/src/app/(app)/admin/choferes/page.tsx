@@ -90,7 +90,7 @@ export default async function ChoferesPage() {
                     <form action={cambiarRol}>
                       <input type="hidden" name="id" value={p.id} />
                       <button className={btn}>
-                        {p.rol === "admin" ? "→ Conductor" : "→ Admin"}
+                        {p.rol === "admin" ? "→ Conductor" : "→ Coordinador"}
                       </button>
                     </form>
                   ) : null}
