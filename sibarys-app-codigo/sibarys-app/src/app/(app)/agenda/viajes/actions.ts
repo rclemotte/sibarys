@@ -64,6 +64,8 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
   const id = texto(f.get("id"));
   const fecha = String(f.get("fecha") || "");
   if (!esFecha(fecha)) return { error: "Elegí la fecha del traslado." };
+  const anio = +fecha.slice(0, 4);
+  if (anio < 2020 || anio > 2035) return { error: "Revisá el año de la fecha." };
   const hora = leerHora(f.get("hora"));
   if (!hora) return { error: "Poné la hora del traslado." };
 
@@ -161,8 +163,10 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
   await guardarPax(data.id);
   await registrar(supabase, data.id, ["Traslado cargado"], yo?.id);
   revalidar();
-  if (f.get("seguir") === "1") redirect(`/agenda/viajes/nuevo?${new URLSearchParams({ fecha, ok: "1", cliente: cliente_id })}`);
-  redirect(`/agenda/viajes?fecha=${fecha}`);
+  if (f.get("seguir") === "1")
+    redirect(`/agenda/viajes/nuevo?${new URLSearchParams({ fecha, ok: String(Date.now()), cliente: cliente_id, v: data.id })}`);
+  // Al agendar se genera el voucher del traslado.
+  redirect(`/imprimir/voucher/${data.id}?nuevo=1`);
 }
 
 /* ------------------------- Altas rápidas desde el traslado ------------------------- */
@@ -183,7 +187,7 @@ export async function crearLugar(nombre: string, direccion: string, ubicacion: s
     .select("id, nombre, direccion")
     .single();
   if (error) return { error: errorDb(error) };
-  revalidatePath("/agenda/lugares");
+  // Sin revalidatePath: refrescaría el formulario del traslado que se está cargando.
   return { id: data.id, nombre: data.nombre, detalle: data.direccion };
 }
 
@@ -454,4 +458,26 @@ export async function prepararClientes(plan: PlanCliente[]): Promise<Estado & { 
     await supabase.from("agenda_viajes").update({ cliente_id: id }).in("empresa", p.variantes).is("cliente_id", null);
   }
   return { creados };
+}
+
+/** Da de alta un cliente desde el traslado (nombre y tipo; el resto después en su ficha). */
+export async function crearClienteRapido(nombre: string, tipo: string): Promise<Alta & { tipo?: string }> {
+  const { supabase, yo, ok } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede agregar clientes." };
+  if (!tienePermiso(yo, "puede_gestionar_clientes"))
+    return { error: "Solo el súper admin (o quien él habilite) puede crear clientes." };
+  const n = nombre.trim().replace(/\s+/g, " ").toUpperCase();
+  if (n.length < 2) return { error: "Poné el nombre del cliente." };
+  if (!esTipoCliente(tipo)) return { error: "Elegí el tipo de cliente." };
+  const { data: ya } = await supabase.from("agenda_clientes").select("id, nombre, tipo, activo").ilike("nombre", n).maybeSingle();
+  if (ya) {
+    if (!ya.activo) await supabase.from("agenda_clientes").update({ activo: true }).eq("id", ya.id);
+    return { id: ya.id, nombre: ya.nombre, tipo: ya.tipo };
+  }
+  const { data, error } = await supabase.from("agenda_clientes").insert({ nombre: n, tipo }).select("id, nombre, tipo").single();
+  if (error) {
+    if (/tipo_check|violates check/i.test(error.message)) return { error: "Falta correr el SQL migracion_agenda_07 (tipo Variable)." };
+    return { error: errorDb(error) };
+  }
+  return { id: data.id, nombre: data.nombre, tipo: data.tipo };
 }

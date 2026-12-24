@@ -270,11 +270,16 @@ export async function generarViajes(_prev: Estado, f: FormData): Promise<Estado>
       });
     }
   }
-  if (!nuevos.length) return { success: "No hay traslados nuevos para generar: ya estaban todos." };
+  if (!nuevos.length)
+    return {
+      success: fechas.length === 1
+        ? "No hay horarios de tramos para este día, o ya estaban todos generados."
+        : "No hay traslados nuevos para generar: ya estaban todos.",
+    };
   for (let i = 0; i < nuevos.length; i += 500) {
     const { error: e } = await supabase.from("agenda_viajes").insert(nuevos.slice(i, i + 500));
     if (e) return { error: errorDb(e) };
   }
   revalidar();
-  return { success: `${nuevos.length} traslados generados.` };
+  return { success: `Listo: se crearon ${nuevos.length} traslado${nuevos.length === 1 ? "" : "s"} de los tramos.` };
 }

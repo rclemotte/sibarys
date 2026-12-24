@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
-import { Trash2 } from "lucide-react";
+import Link from "next/link";
+import { Ticket, Trash2 } from "lucide-react";
+import { numeroVoucher } from "@/lib/voucher";
 import { createClient } from "@/lib/supabase/server";
 import { ESTADOS, fechaLarga, horaCorta, type Viaje } from "@/lib/viajes";
 import Encabezado from "@/components/ui/Encabezado";
@@ -45,6 +47,9 @@ export default async function ViajePage({ params }: { params: { id: string } }) 
         Cargado por <b className="text-tinta">{(autor as { nombre_completo?: string } | null)?.nombre_completo ?? "la planilla (importado)"}</b>
         {viaje.creado_en ? ` el ${fmt.format(new Date(viaje.creado_en))}` : ""}
       </p>
+      <Link href={`/imprimir/voucher/${viaje.id}`} className="btn-ghost w-full sm:w-auto">
+        <Ticket size={18} /> Voucher {numeroVoucher(viaje as Viaje & { voucher_nro?: number | null })}
+      </Link>
       <ViajeForm viaje={viaje} fecha={viaje.fecha} datos={datos} paxIniciales={(vp || []).map((x) => x.pasajero_id)} />
 
       {eventos?.length ? (

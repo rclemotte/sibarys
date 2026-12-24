@@ -6,10 +6,10 @@ import { sumarDias } from "@/lib/viajes";
 import { generarViajes, type Estado } from "./actions";
 import Mensaje from "../Mensaje";
 
-function Boton({ texto, clase = "btn-primary" }: { texto: string; clase?: string }) {
+function Boton({ texto, clase = "btn-primary", ayuda }: { texto: string; clase?: string; ayuda?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" className={clase} disabled={pending}>
+    <button type="submit" className={clase} disabled={pending} title={ayuda}>
       <CalendarPlus size={19} /> {pending ? "Generando…" : texto}
     </button>
   );
@@ -26,7 +26,11 @@ export default function GenerarViajes({ hoy, tramoId, fecha }: { hoy: string; tr
       <form action={accion} className="contents">
         <input type="hidden" name="desde" value={fecha} />
         <input type="hidden" name="hasta" value={fecha} />
-        <Boton texto="Traslados de tramos" clase="btn-ghost" />
+        <Boton
+          texto="Traslados de tramos"
+          clase="btn-ghost"
+          ayuda="Crea solos los traslados de este día a partir de los horarios fijos de los tramos (recorridos de planta)"
+        />
         {estado.error || estado.success ? (
           <div className="w-full">
             <Mensaje estado={estado} />

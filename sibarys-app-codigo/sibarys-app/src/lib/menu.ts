@@ -123,9 +123,9 @@ export const ICONO_GENERICO = Settings;
  * Grupos que ve un administrador: los ítems de administración se filtran
  * por los permisos que tiene (hrefs habilitados).
  */
-export function gruposParaAdmin(hrefsAdmin: string[]): GrupoMenu[] {
+export function gruposParaAdmin(hrefsAdmin: string[], combustible = true): GrupoMenu[] {
   const permitidos = new Set(hrefsAdmin);
-  return GRUPOS_MENU.map((g) => ({
+  return GRUPOS_MENU.filter((g) => combustible || g.clave !== "combustible").map((g) => ({
     ...g,
     items: g.items.filter((i) => !i.admin || permitidos.has(i.href)),
   })).filter((g) => g.estado === "proximamente" || g.items.length > 0);

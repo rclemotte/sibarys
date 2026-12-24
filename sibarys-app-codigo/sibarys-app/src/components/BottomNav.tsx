@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, ClipboardList, Fuel, House, Menu } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, Factory, Fuel, House, Menu } from "lucide-react";
 
 const items = [
   { href: "/dashboard", label: "Inicio", Icono: House },
@@ -13,15 +13,22 @@ const items = [
 ];
 
 /** Barra inferior flotante (solo celular). */
-export default function BottomNav() {
+/** Coordinador sin Combustible: Inicio, Traslados y Más. */
+const itemsAgenda = [
+  { href: "/agenda/viajes", label: "Traslados", Icono: CalendarDays, centro: true },
+  { href: "/mas", label: "Más", Icono: Menu, extra: ["/admin", "/mas"] },
+];
+
+export default function BottomNav({ combustible = true }: { combustible?: boolean }) {
   const pathname = usePathname();
+  const lista = combustible ? items : [{ href: "/agenda/clientes", label: "Clientes", Icono: Factory }, ...itemsAgenda];
   return (
     <nav
       aria-label="Navegación principal"
       className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+10px)] z-30 rounded-[28px] bg-white/85 px-2 py-2 shadow-flotante backdrop-blur-xl lg:hidden"
     >
-      <ul className="grid grid-cols-5 items-end">
-        {items.map(({ href, label, Icono, centro, extra }) => {
+      <ul className={`grid items-end ${combustible ? "grid-cols-5" : "grid-cols-3"}`}>
+        {lista.map(({ href, label, Icono, centro, extra }) => {
           const rutas = extra ?? [href];
           const activo = rutas.some((r) => pathname === r || pathname.startsWith(r + "/"));
           if (centro)
@@ -29,7 +36,7 @@ export default function BottomNav() {
               <li key={href} className="flex justify-center">
                 <Link
                   href={href}
-                  aria-label="Cargar combustible"
+                  aria-label={label}
                   className={`-mt-8 flex h-16 w-16 flex-col items-center justify-center rounded-[22px] bg-marca text-tinta shadow-boton ring-4 ring-fondo transition active:scale-95 ${
                     activo ? "brightness-110" : ""
                   }`}

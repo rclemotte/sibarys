@@ -13,6 +13,7 @@ export type Permiso =
   | "puede_corregir_km"
   | "puede_gestionar_usuarios"
   | "puede_editar_catalogos"
+  | "puede_ver_combustible"
   | "puede_gestionar_clientes"
   | "puede_anular_traslados";
 
@@ -36,6 +37,10 @@ export const PERMISOS: { campo: Permiso; label: string }[] = [
   {
     campo: "puede_editar_catalogos",
     label: "Editar catálogos (combustibles, marcas, empresas, emblemas, estaciones)",
+  },
+  {
+    campo: "puede_ver_combustible",
+    label: "Combustible: ver cargas, historial, reportes y catálogos de combustible",
   },
   {
     campo: "puede_gestionar_clientes",

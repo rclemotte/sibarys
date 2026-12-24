@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { veCombustible } from "@/lib/guardCombustible";
 import { esAdminRol, perfilActual, tienePermiso } from "@/lib/permisos";
 import { traerKmAlquilados, type KmAlquilado } from "@/lib/kmAlquilados";
 import {
@@ -42,6 +44,8 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const supabase = createClient();
+  // Coordinador sin Combustible: su inicio es la Agenda.
+  if (!veCombustible(await perfilActual(supabase))) redirect("/agenda/viajes");
 
   // Inicio del mes y del día en hora de Paraguay (el servidor está en UTC)
   const inicioMes = inicioDelMesLocal();

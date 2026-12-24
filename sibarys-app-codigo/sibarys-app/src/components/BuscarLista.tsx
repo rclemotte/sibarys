@@ -7,7 +7,15 @@ const limpiar = (t: string) =>
   t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 /** Filtra en vivo las tarjetas de la lista (las que tienen data-buscar). */
-export default function BuscarPersona({ total }: { total: number }) {
+export default function BuscarLista({
+  total,
+  placeholder = "Buscar por nombre, cédula o teléfono…",
+  className = "",
+}: {
+  total: number;
+  placeholder?: string;
+  className?: string;
+}) {
   const [q, setQ] = useState("");
   const [visibles, setVisibles] = useState(total);
 
@@ -24,7 +32,7 @@ export default function BuscarPersona({ total }: { total: number }) {
   }, [q]);
 
   return (
-    <div className="sticky top-0 z-10 -mx-1 bg-fondo/95 px-1 py-2 backdrop-blur">
+    <div className={`sticky top-0 z-10 -mx-1 bg-fondo/95 px-1 py-2 backdrop-blur ${className}`}>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-tenue" />
         <input
@@ -32,7 +40,7 @@ export default function BuscarPersona({ total }: { total: number }) {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           autoComplete="off"
-          placeholder="Buscar por nombre, cédula o teléfono…"
+          placeholder={placeholder}
           className="field pl-9"
         />
       </div>

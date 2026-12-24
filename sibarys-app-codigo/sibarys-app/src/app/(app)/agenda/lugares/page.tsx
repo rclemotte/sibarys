@@ -1,6 +1,6 @@
 import { Database, MapPin } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { agruparEmpresas, normalizar, DOMICILIO, type Lugar } from "@/lib/viajes";
+import { type Lugar } from "@/lib/viajes";
 import Encabezado from "@/components/ui/Encabezado";
 import Etiqueta from "@/components/ui/Etiqueta";
 import Aviso from "@/components/ui/Aviso";
@@ -14,18 +14,6 @@ export default async function LugaresPage() {
   const supabase = createClient();
   const { data, error } = await supabase.from("agenda_lugares").select("*").order("nombre");
   const lugares = (data || []) as Lugar[];
-
-  // Sugeridos: lo que más se escribió en desde/hasta de los traslados (agrupando variantes)
-  const textos = new Map<string, number>();
-  for (let i = 0; i < 3000 && !error; i += 1000) {
-    const { data: vs } = await supabase.from("agenda_viajes").select("desde, hasta").order("fecha", { ascending: false }).range(i, i + 999);
-    for (const v of vs || []) for (const t of [v.desde, v.hasta]) if (t) textos.set(t, (textos.get(t) ?? 0) + 1);
-    if (!vs || vs.length < 1000) break;
-  }
-  const existentes = new Set(lugares.map((l) => normalizar(l.nombre)));
-  const sugeridos = agruparEmpresas(Array.from(textos, ([texto, n]) => ({ texto, n })))
-    .filter((g) => g.viajes >= 5 && normalizar(g.nombre) !== DOMICILIO && !existentes.has(normalizar(g.nombre)) && !/^\d|PARADAS?$/.test(g.nombre))
-    .slice(0, 24);
 
   return (
     <div className="space-y-5">
@@ -93,29 +81,6 @@ export default async function LugaresPage() {
         </section>
       ) : null}
 
-      {sugeridos.length ? (
-        <section className="card space-y-3">
-          <div>
-            <h2 className="font-display text-lg font-extrabold">Sugeridos desde los traslados cargados</h2>
-            <p className="text-sm font-semibold text-suave">Lo que más se escribió en la planilla (con sus variantes). Revisá el nombre y agregá la ubicación.</p>
-          </div>
-          <ul className="space-y-2">
-            {sugeridos.map((g) => (
-              <li key={g.clave} className="rounded-2xl border border-linea p-3">
-                <details>
-                  <summary className="cursor-pointer">
-                    <span className="font-extrabold">{g.nombre}</span>
-                    <span className="text-xs font-semibold text-suave"> · {g.viajes} veces · {g.variantes.slice(0, 6).join(" · ")}</span>
-                  </summary>
-                  <div className="mt-3">
-                    <LugarForm nombre={g.nombre} />
-                  </div>
-                </details>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </div>
   );
 }

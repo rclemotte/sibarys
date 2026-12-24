@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
-import Link from "next/link";
-import { MapPin, UserPlus, X } from "lucide-react";
+import { Building2, Car, MapPin, UserPlus, UserRound, X } from "lucide-react";
 import { DOMICILIO, type Viaje } from "@/lib/viajes";
-import { crearLugar, crearPasajeroRapido, guardarViaje, type Estado } from "./actions";
+import { crearClienteRapido, crearLugar, crearPasajeroRapido, guardarViaje, type Estado } from "./actions";
+import { crearConductorRapido } from "../../admin/choferes/actions";
+import { crearVehiculoRapido } from "../../admin/vehiculos/actions";
+import { LISTA_TIPOS } from "@/lib/agenda";
 import Combo, { type Opcion } from "../Combo";
 import type { DatosForm } from "./sugerencias";
 import UbicacionInput from "@/components/UbicacionInput";
@@ -47,6 +49,17 @@ export default function ViajeForm({
   const [pax, setPax] = useState<string[]>(paxIniciales);
   const [extrasPax, setExtrasPax] = useState<(Pax & { cliente_id: string })[]>([]);
   const [lugares, setLugares] = useState(datos.lugares);
+  const [extrasCli, setExtrasCli] = useState<DatosForm["clientes"]>([]);
+  const [extrasCho, setExtrasCho] = useState<DatosForm["choferes"]>([]);
+  const [extrasVeh, setExtrasVeh] = useState<DatosForm["vehiculos"]>([]);
+  const unir = <T extends { id: string }>(a: T[], b: T[]) => [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))];
+  const clientes = unir(datos.clientes, extrasCli);
+  const choferes = unir(datos.choferes, extrasCho);
+  const vehiculos = unir(datos.vehiculos, extrasVeh);
+  const [altaCli, setAltaCli] = useState<{ nombre: string } | null>(null);
+  const [altaCho, setAltaCho] = useState<{ nombre: string } | null>(null);
+  const [altaVeh, setAltaVeh] = useState<{ nombre: string } | null>(null);
+  const [guardandoAlta, setGuardandoAlta] = useState(false);
   const inicioLugar = (lugarId: string | null | undefined, texto: string | null | undefined) =>
     lugarId ? `lugar:${lugarId}` : texto === DOMICILIO ? DOMICILIO : "";
   const [desde, setDesde] = useState(inicioLugar(viaje?.desde_lugar_id, viaje?.desde));
@@ -65,26 +78,87 @@ export default function ViajeForm({
     { valor: DOMICILIO, texto: "DOMICILIO", detalle: "La casa de cada pasajero (dirección de su ficha)" },
     ...lugares.map((l) => ({ valor: `lugar:${l.id}`, texto: l.nombre, detalle: l.detalle })),
   ];
-  const tipoCliente = datos.clientes.find((c) => c.id === cliente)?.tipo;
+  const tipoCliente = clientes.find((c) => c.id === cliente)?.tipo;
 
-  async function guardarAltaPax(f: HTMLFormElement) {
-    const g = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value;
-    const r = await crearPasajeroRapido(cliente, g("a_nombre"), g("a_apellido"), g("a_tel"), g("a_dir"), g("a_ubi"));
-    if (r.error) return setErrorAlta(r.error);
-    setExtrasPax((x) => [...x, { id: r.id!, nombre: r.nombre!, detalle: r.detalle ?? null, cliente_id: cliente }]);
-    setPax((p) => (p.includes(r.id!) ? p : [...p, r.id!]));
+  /** Corre un alta rápida sin tocar nada del traslado que se está cargando. */
+  async function alta<T extends { error?: string }>(fn: () => Promise<T>, listo: (r: T) => void) {
+    if (guardandoAlta) return;
+    setGuardandoAlta(true);
+    try {
+      const r = await fn();
+      if (r.error) setErrorAlta(r.error);
+      else {
+        listo(r);
+        setErrorAlta(null);
+      }
+    } catch {
+      setErrorAlta("No se pudo guardar. Probá de nuevo.");
+    }
+    setGuardandoAlta(false);
+  }
+  const val = (f: HTMLFormElement, n: string) => (f.elements.namedItem(n) as HTMLInputElement | HTMLSelectElement).value;
+
+  function guardarAltaCli(f: HTMLFormElement) {
+    alta(
+      () => crearClienteRapido(val(f, "c_nombre"), val(f, "c_tipo")),
+      (r) => {
+        setExtrasCli((x) => [...x, { id: r.id!, nombre: r.nombre!, tipo: r.tipo ?? "variable" }]);
+        setCliente(r.id!);
+        setPax([]);
+        setAltaCli(null);
+      }
+    );
+  }
+  function guardarAltaCho(f: HTMLFormElement) {
+    alta(
+      () => crearConductorRapido(val(f, "k_nombre"), val(f, "k_cedula"), val(f, "k_tel"), val(f, "k_pass")),
+      (r) => {
+        setExtrasCho((x) => [...x, { id: r.id!, nombre: r.nombre!, detalle: r.detalle ?? null }]);
+        setChofer(r.id!);
+        setAltaCho(null);
+      }
+    );
+  }
+  function guardarAltaVeh(f: HTMLFormElement) {
+    alta(
+      () => crearVehiculoRapido(val(f, "v_nombre"), val(f, "v_patente"), val(f, "v_marca"), val(f, "v_modelo"), val(f, "v_comb")),
+      (r) => {
+        setExtrasVeh((x) => [...x, { id: r.id!, nombre: r.nombre!, detalle: r.detalle ?? null }]);
+        setMovil(r.id!);
+        setAltaVeh(null);
+      }
+    );
+  }
+
+  function guardarAltaPax(f: HTMLFormElement) {
+    alta(
+      () => crearPasajeroRapido(cliente, val(f, "a_nombre"), val(f, "a_apellido"), val(f, "a_tel"), val(f, "a_dir"), val(f, "a_ubi")),
+      (r) => {
+        setExtrasPax((x) => [...x, { id: r.id!, nombre: r.nombre!, detalle: r.detalle ?? null, cliente_id: cliente }]);
+        setPax((p) => (p.includes(r.id!) ? p : [...p, r.id!]));
+        setAltaPax(null);
+      }
+    );
+  }
+  function guardarAltaLugar(f: HTMLFormElement) {
+    const para = altaLugar?.para;
+    alta(
+      () => crearLugar(val(f, "l_nombre"), val(f, "l_dir"), val(f, "l_ubi")),
+      (r) => {
+        setLugares((ls) => (ls.some((l) => l.id === r.id) ? ls : [...ls, { id: r.id!, nombre: r.nombre!, detalle: r.detalle ?? null }]));
+        (para === "desde" ? setDesde : setHasta)(`lugar:${r.id}`);
+        setAltaLugar(null);
+      }
+    );
+  }
+  const cerrarAlta = () => {
     setAltaPax(null);
-    setErrorAlta(null);
-  }
-  async function guardarAltaLugar(f: HTMLFormElement) {
-    const g = (n: string) => (f.elements.namedItem(n) as HTMLInputElement).value;
-    const r = await crearLugar(g("l_nombre"), g("l_dir"), g("l_ubi"));
-    if (r.error) return setErrorAlta(r.error);
-    setLugares((ls) => (ls.some((l) => l.id === r.id) ? ls : [...ls, { id: r.id!, nombre: r.nombre!, detalle: r.detalle ?? null }]));
-    (altaLugar?.para === "desde" ? setDesde : setHasta)(`lugar:${r.id}`);
     setAltaLugar(null);
+    setAltaCli(null);
+    setAltaCho(null);
+    setAltaVeh(null);
     setErrorAlta(null);
-  }
+  };
 
   return (
     <>
@@ -97,7 +171,7 @@ export default function ViajeForm({
         <div className="grid gap-3 sm:grid-cols-[1fr_1fr_2fr]">
           <label className="block">
             <span className="label">Fecha</span>
-            <input type="date" name="fecha" className="field" defaultValue={viaje?.fecha ?? fecha} required />
+            <input type="date" name="fecha" className="field" defaultValue={viaje?.fecha ?? fecha} min="2020-01-01" max="2035-12-31" required />
           </label>
           <label className="block">
             <span className="label">Hora</span>
@@ -107,7 +181,7 @@ export default function ViajeForm({
             <span className="label">Cliente</span>
             <Combo
               nombre="cliente_id"
-              opciones={datos.clientes.map((c) => ({ valor: c.id, texto: c.nombre }))}
+              opciones={clientes.map((c) => ({ valor: c.id, texto: c.nombre }))}
               valor={cliente}
               alCambiar={(v) => {
                 setCliente(v);
@@ -116,11 +190,13 @@ export default function ViajeForm({
               placeholder="Elegí el cliente…"
               requerido
               antes={viaje && !viaje.cliente_id ? viaje.empresa : null}
-              vacio="No está. Hay que darlo de alta en Clientes."
+              alAgregar={datos.puede.clientes ? (b) => setAltaCli({ nombre: b }) : undefined}
+              textoAgregar="Dar de alta cliente"
+              vacio={datos.puede.clientes ? "No está." : "No está. Pedile al súper admin que lo cargue."}
             />
-            <Link href="/agenda/clientes" className="mt-1 inline-block text-xs font-bold text-brand-dark underline">
-              ¿No está? Dar de alta el cliente
-            </Link>
+            {!datos.puede.clientes ? (
+              <p className="mt-1 text-xs font-semibold text-suave">¿Falta el cliente? Pedile al súper admin que lo cargue.</p>
+            ) : null}
           </div>
         </div>
 
@@ -148,7 +224,7 @@ export default function ViajeForm({
               opciones={delCliente.filter((p) => !pax.includes(p.id)).map((p) => ({ valor: p.id, texto: p.nombre, detalle: p.detalle }))}
               valor=""
               alCambiar={(v) => v && setPax((x) => [...x, v])}
-              placeholder={`Agregar pasajero de ${datos.clientes.find((c) => c.id === cliente)?.nombre ?? "el cliente"}…`}
+              placeholder={`Agregar pasajero de ${clientes.find((c) => c.id === cliente)?.nombre ?? "el cliente"}…`}
               alAgregar={(b) => setAltaPax({ nombre: b })}
               textoAgregar="Dar de alta pasajero"
               vacio="No está en la lista del cliente."
@@ -198,22 +274,26 @@ export default function ViajeForm({
             <span className="label">Conductor</span>
             <Combo
               nombre="chofer_id"
-              opciones={datos.choferes.map((c) => ({ valor: c.id, texto: c.nombre, detalle: c.detalle }))}
+              opciones={choferes.map((c) => ({ valor: c.id, texto: c.nombre, detalle: c.detalle }))}
               valor={chofer}
               alCambiar={setChofer}
               placeholder="Sin asignar"
               antes={viaje && !viaje.chofer_id ? viaje.conductor : null}
+              alAgregar={datos.puede.conductores ? (b) => setAltaCho({ nombre: b }) : undefined}
+              textoAgregar="Dar de alta conductor"
             />
           </div>
           <div>
             <span className="label">Móvil</span>
             <Combo
               nombre="vehiculo_id"
-              opciones={datos.vehiculos.map((v) => ({ valor: v.id, texto: v.nombre, detalle: v.detalle }))}
+              opciones={vehiculos.map((v) => ({ valor: v.id, texto: v.nombre, detalle: v.detalle }))}
               valor={movil}
               alCambiar={setMovil}
               placeholder="Sin asignar"
               antes={viaje && !viaje.vehiculo_id ? viaje.movil : null}
+              alAgregar={datos.puede.vehiculos ? (b) => setAltaVeh({ nombre: b }) : undefined}
+              textoAgregar="Dar de alta móvil"
             />
           </div>
         </div>
@@ -239,7 +319,7 @@ export default function ViajeForm({
       </form>
 
       {altaPax ? (
-        <Ventana titulo="Nuevo pasajero" icono={<UserPlus size={20} />} cerrar={() => setAltaPax(null)}>
+        <Ventana titulo="Nuevo pasajero" icono={<UserPlus size={20} />} cerrar={cerrarAlta}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -271,13 +351,13 @@ export default function ViajeForm({
             </div>
             <p className="text-xs font-semibold text-suave">Solo nombre y apellido, sin títulos (CMT, Sr., Dr.).</p>
             {errorAlta ? <p className="text-sm font-bold text-error">{errorAlta}</p> : null}
-            <button className="btn-primary">Agregar pasajero</button>
+            <button className="btn-primary" disabled={guardandoAlta}>{guardandoAlta ? "Guardando…" : "Agregar pasajero"}</button>
           </form>
         </Ventana>
       ) : null}
 
       {altaLugar ? (
-        <Ventana titulo="Nuevo lugar" icono={<MapPin size={20} />} cerrar={() => setAltaLugar(null)}>
+        <Ventana titulo="Nuevo lugar" icono={<MapPin size={20} />} cerrar={cerrarAlta}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -299,7 +379,117 @@ export default function ViajeForm({
             </div>
             <p className="text-xs font-semibold text-suave">Revisá que no exista ya con otro nombre. Queda para todos.</p>
             {errorAlta ? <p className="text-sm font-bold text-error">{errorAlta}</p> : null}
-            <button className="btn-primary">Agregar lugar</button>
+            <button className="btn-primary" disabled={guardandoAlta}>{guardandoAlta ? "Guardando…" : "Agregar lugar"}</button>
+          </form>
+        </Ventana>
+      ) : null}
+      {altaCli ? (
+        <Ventana titulo="Nuevo cliente" icono={<Building2 size={20} />} cerrar={cerrarAlta}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              guardarAltaCli(e.currentTarget);
+            }}
+            className="space-y-3"
+          >
+            <label className="block">
+              <span className="label">Nombre del cliente</span>
+              <input name="c_nombre" className="field" defaultValue={altaCli.nombre} required autoFocus />
+            </label>
+            <label className="block">
+              <span className="label">Tipo de cliente</span>
+              <select name="c_tipo" className="field" defaultValue="variable">
+                {LISTA_TIPOS.map((t) => (
+                  <option key={t.valor} value={t.valor}>
+                    {t.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-xs font-semibold text-suave">RUC, contacto y demás datos se completan después en la ficha del cliente.</p>
+            {errorAlta ? <p className="text-sm font-bold text-error">{errorAlta}</p> : null}
+            <button className="btn-primary" disabled={guardandoAlta}>{guardandoAlta ? "Guardando…" : "Agregar cliente"}</button>
+          </form>
+        </Ventana>
+      ) : null}
+
+      {altaCho ? (
+        <Ventana titulo="Nuevo conductor" icono={<UserRound size={20} />} cerrar={cerrarAlta}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              guardarAltaCho(e.currentTarget);
+            }}
+            className="space-y-3"
+          >
+            <label className="block">
+              <span className="label">Nombre y apellido</span>
+              <input name="k_nombre" className="field" defaultValue={altaCho.nombre} required autoFocus />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="label">Cédula (es su usuario)</span>
+                <input name="k_cedula" className="field" inputMode="numeric" required />
+              </label>
+              <label className="block">
+                <span className="label">WhatsApp</span>
+                <input name="k_tel" className="field" inputMode="tel" placeholder="0981 123 456" />
+              </label>
+            </div>
+            <label className="block">
+              <span className="label">Contraseña inicial</span>
+              <input name="k_pass" className="field" minLength={6} required autoComplete="new-password" />
+            </label>
+            <p className="text-xs font-semibold text-suave">Con la cédula y esta contraseña entra a la app del conductor.</p>
+            {errorAlta ? <p className="text-sm font-bold text-error">{errorAlta}</p> : null}
+            <button className="btn-primary" disabled={guardandoAlta}>{guardandoAlta ? "Guardando…" : "Agregar conductor"}</button>
+          </form>
+        </Ventana>
+      ) : null}
+
+      {altaVeh ? (
+        <Ventana titulo="Nuevo móvil" icono={<Car size={20} />} cerrar={cerrarAlta}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              guardarAltaVeh(e.currentTarget);
+            }}
+            className="space-y-3"
+          >
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="label">Móvil (nombre)</span>
+                <input name="v_nombre" className="field" defaultValue={altaVeh.nombre} required autoFocus placeholder="Ej. STARIA 283" />
+              </label>
+              <label className="block">
+                <span className="label">Chapa</span>
+                <input name="v_patente" className="field" required />
+              </label>
+              <label className="block">
+                <span className="label">Marca</span>
+                <input name="v_marca" className="field" />
+              </label>
+              <label className="block">
+                <span className="label">Modelo</span>
+                <input name="v_modelo" className="field" />
+              </label>
+            </div>
+            <label className="block">
+              <span className="label">Combustible</span>
+              <select name="v_comb" className="field" required defaultValue="">
+                <option value="" disabled>
+                  Elegí…
+                </option>
+                {datos.combustibles.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className="text-xs font-semibold text-suave">Los demás datos (año, tanque, consumo) se completan después en Vehículos.</p>
+            {errorAlta ? <p className="text-sm font-bold text-error">{errorAlta}</p> : null}
+            <button className="btn-primary" disabled={guardandoAlta}>{guardandoAlta ? "Guardando…" : "Agregar móvil"}</button>
           </form>
         </Ventana>
       ) : null}

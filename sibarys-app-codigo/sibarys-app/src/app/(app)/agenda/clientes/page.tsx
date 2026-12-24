@@ -8,6 +8,7 @@ import Vacio from "@/components/ui/Vacio";
 import Aviso from "@/components/ui/Aviso";
 import AgendaNav from "../AgendaNav";
 import ClienteForm from "./ClienteForm";
+import BuscarLista from "@/components/BuscarLista";
 import { perfilActual, tienePermiso } from "@/lib/permisos";
 
 export const dynamic = "force-dynamic";
@@ -58,14 +59,15 @@ export default async function ClientesPage({ searchParams }: { searchParams: { n
 
       {clientes.length > 0 ? (
         <section>
-          <h2 className="mb-2 px-1 font-display text-lg font-extrabold">
+          <h2 className="mb-1 px-1 font-display text-lg font-extrabold">
             Clientes cargados <span className="text-tenue">· {clientes.length}</span>
           </h2>
+          <BuscarLista total={clientes.length} placeholder="Buscar cliente…" className="mb-2" />
           <ul className="grid gap-3 lg:grid-cols-2">
             {clientes.map((c) => {
               const t = TIPOS_CLIENTE[c.tipo];
               return (
-                <li key={c.id}>
+                <li key={c.id} data-buscar={`${c.nombre} ${t?.nombre ?? ""} ${c.razon_social ?? ""} ${c.ruc ?? ""}`}>
                   <Link
                     href={`/agenda/clientes/${c.id}`}
                     className={`card flex items-center gap-3 transition hover:shadow-flotante ${c.activo ? "" : "opacity-60"}`}
@@ -80,7 +82,11 @@ export default async function ClientesPage({ searchParams }: { searchParams: { n
                         {!c.activo ? <Etiqueta>Inactivo</Etiqueta> : null}
                       </span>
                       <span className="block text-sm font-semibold text-suave">
-                        {nSedes.get(c.id) ?? 0} {(nSedes.get(c.id) ?? 0) === 1 ? t?.sede.toLowerCase() : t?.sedes.toLowerCase()} ·{" "}
+                        {t?.pideSede ? (
+                          <>
+                            {nSedes.get(c.id) ?? 0} {(nSedes.get(c.id) ?? 0) === 1 ? t.sede.toLowerCase() : t.sedes.toLowerCase()} ·{" "}
+                          </>
+                        ) : null}
                         {nPasajeros.get(c.id) ?? 0} pasajeros
                       </span>
                     </span>

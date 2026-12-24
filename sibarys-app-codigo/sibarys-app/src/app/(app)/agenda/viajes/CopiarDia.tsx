@@ -30,7 +30,7 @@ export default function CopiarDia({ fecha }: { fecha: string }) {
       <input type="hidden" name="desde" value={fecha} />
       <label className="block">
         <span className="label">Copiar los traslados de este día al</span>
-        <input type="date" name="hasta" className="field" defaultValue={sumarDias(fecha, 1)} required />
+        <input type="date" name="hasta" className="field" defaultValue={sumarDias(fecha, 1)} min="2020-01-01" max="2035-12-31" required />
       </label>
       <Boton />
       <button type="button" className="btn-ghost" onClick={() => setAbierto(false)}>

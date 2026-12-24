@@ -6,16 +6,19 @@ import { TIPOS_CLIENTE, linkMapa, type ClienteAgenda, type SedeAgenda } from "@/
 import Encabezado from "@/components/ui/Encabezado";
 import Etiqueta from "@/components/ui/Etiqueta";
 import { alternarCliente, alternarSede, eliminarCliente } from "../../actions";
+import { datosDelCliente } from "@/lib/clienteDatos";
 import UnirCliente from "../UnirCliente";
 import ClienteForm from "../ClienteForm";
 import SedeForm from "../SedeForm";
-import { perfilActual, tienePermiso } from "@/lib/permisos";
+import { esSuperadmin, perfilActual, tienePermiso } from "@/lib/permisos";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClientePage({ params }: { params: { id: string } }) {
   const supabase = createClient();
-  const puedeClientes = tienePermiso(await perfilActual(supabase), "puede_gestionar_clientes");
+  const yo = await perfilActual(supabase);
+  const puedeClientes = tienePermiso(yo, "puede_gestionar_clientes");
+  const esSuper = esSuperadmin(yo?.rol);
   const { data } = await supabase.from("agenda_clientes").select("*").eq("id", params.id).maybeSingle();
   if (!data) notFound();
   const cliente = data as ClienteAgenda;
@@ -28,6 +31,13 @@ export default async function ClientePage({ params }: { params: { id: string } }
     supabase.from("agenda_tramos").select("id", { count: "exact", head: true }).eq("cliente_id", cliente.id),
   ]);
   const sedes = (sedesData || []) as SedeAgenda[];
+  const cargado = await datosDelCliente(supabase, cliente.id);
+  const partes = [
+    cargado.viajes ? `${cargado.viajes} traslados` : "",
+    cargado.pasajeros ? `${cargado.pasajeros} pasajeros` : "",
+    cargado.tarifas ? `${cargado.tarifas} tarifas` : "",
+    cargado.tramos ? `${cargado.tramos} tramos` : "",
+  ].filter(Boolean);
 
   return (
     <div className="space-y-5">
@@ -65,6 +75,7 @@ export default async function ClientePage({ params }: { params: { id: string } }
         </Link>
       </div>
 
+      {t.pideSede || sedes.length > 0 ? (
       <section className="space-y-3">
         <h2 className="px-1 font-display text-lg font-extrabold">{t.sedes}</h2>
         {sedes.length > 0 ? (
@@ -115,6 +126,7 @@ export default async function ClientePage({ params }: { params: { id: string } }
           <SedeForm clienteId={cliente.id} nombreSede={t.sede} />
         </div>
       </section>
+      ) : null}
 
       {puedeClientes ? (
       <>
@@ -136,18 +148,23 @@ export default async function ClientePage({ params }: { params: { id: string } }
           <p className="text-sm font-semibold text-suave">{nViajes ?? 0} viajes vinculados a este cliente.</p>
         </div>
         <UnirCliente id={cliente.id} nombre={cliente.nombre} otros={otros || []} />
-        <details className="text-sm">
-          <summary className="cursor-pointer font-bold text-error">Eliminar cliente</summary>
-          <form action={eliminarCliente} className="mt-2 flex flex-wrap items-center gap-2">
-            <input type="hidden" name="id" value={cliente.id} />
-            <span className="font-semibold text-suave">
-              Se borran sus plantas, pasajeros y tarifas. Los viajes quedan, con la empresa escrita, sin vincular.
-            </span>
-            <button type="submit" className="btn-chico bg-error-suave text-error">
-              Sí, eliminar {cliente.nombre}
-            </button>
-          </form>
-        </details>
+        {!esSuper ? null : cargado.total > 0 ? (
+          <p className="rounded-xl bg-fondo px-3 py-2 text-sm font-semibold text-suave">
+            No se puede eliminar: tiene {partes.join(", ")} cargados. Si ya no trabajan con este cliente,{" "}
+            {cliente.activo ? "desactivalo (botón de arriba)" : "ya está desactivado"}: deja de aparecer al cargar traslados y su historial queda para los reportes.
+          </p>
+        ) : (
+          <details className="text-sm">
+            <summary className="cursor-pointer font-bold text-error">Eliminar cliente</summary>
+            <form action={eliminarCliente} className="mt-2 flex flex-wrap items-center gap-2">
+              <input type="hidden" name="id" value={cliente.id} />
+              <span className="font-semibold text-suave">No tiene nada cargado. Se borra con sus plantas.</span>
+              <button type="submit" className="btn-chico bg-error-suave text-error">
+                Sí, eliminar {cliente.nombre}
+              </button>
+            </form>
+          </details>
+        )}
       </section>
       </>
       ) : null}

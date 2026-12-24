@@ -7,6 +7,7 @@ import Sidebar from "@/components/Sidebar";
 import LogoutButton from "@/components/LogoutButton";
 import type { Perfil } from "@/lib/types";
 import { iniciales } from "@/lib/format";
+import { veCombustible } from "@/lib/guardCombustible";
 
 export default async function AppLayout({
   children,
@@ -38,11 +39,14 @@ export default async function AppLayout({
     ? ADMIN_TABS.filter((t) => !t.permiso || tienePermiso(perfil as any, t.permiso)).map((t) => t.href)
     : [];
 
+  const combustible = veCombustible(perfil ?? null);
+
   return (
     <div className="min-h-screen">
       <Sidebar
         esAdmin={isAdmin}
         adminHrefs={adminHrefs}
+        combustible={combustible}
         nombre={name}
         rol={textoRol(perfil?.rol)}
         iniciales={iniciales(name)}
@@ -51,7 +55,7 @@ export default async function AppLayout({
       <div className="lg:pl-72">
         <main className="mx-auto w-full max-w-app px-4 pb-36 pt-4 lg:px-8 lg:pb-12 lg:pt-8">{children}</main>
       </div>
-      <BottomNav />
+      <BottomNav combustible={combustible} />
     </div>
   );
 }

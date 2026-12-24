@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { esAdminRol, perfilActual, tienePermiso } from "@/lib/permisos";
+import { esAdminRol, esSuperadmin, perfilActual, tienePermiso } from "@/lib/permisos";
 import { esTipoCliente, normalizarCedula, texto } from "@/lib/agenda";
 import { normalizar } from "@/lib/viajes";
+import { datosDelCliente } from "@/lib/clienteDatos";
 
 export type Estado = { error?: string; success?: string };
 
@@ -93,8 +94,17 @@ export async function guardarSede(_prev: Estado, f: FormData): Promise<Estado> {
     ? await supabase.from("agenda_sedes").update(d).eq("id", id)
     : await supabase.from("agenda_sedes").insert({ ...d, cliente_id });
   if (error) return { error: errorDb(error, "Ese cliente ya tiene una con ese nombre.") };
+  // La planta también queda como Lugar, para elegirla en Desde/Hasta sin cargarla dos veces.
+  if (!id) {
+    const nombreLugar = d.nombre!.trim().replace(/\s+/g, " ").toUpperCase();
+    const { data: ya } = await supabase.from("agenda_lugares").select("id").ilike("nombre", nombreLugar).maybeSingle();
+    if (!ya)
+      await supabase
+        .from("agenda_lugares")
+        .insert({ nombre: nombreLugar, direccion: d.direccion, ubicacion: d.ubicacion });
+  }
   revalidar();
-  return { success: id ? "Guardado." : "Agregada." };
+  return { success: id ? "Guardado." : "Agregada. También quedó en Lugares." };
 }
 
 export async function alternarSede(f: FormData) {
@@ -284,9 +294,12 @@ export async function unirClientes(_prev: Estado, f: FormData): Promise<Estado> 
 
 /** Elimina un cliente. Sus viajes quedan (con la empresa escrita), sin vincular. */
 export async function eliminarCliente(f: FormData) {
-  const { supabase, ok, clientes } = await requireAdmin();
-  if (!ok || !clientes) return;
+  const supabase = createClient();
+  const yo = await perfilActual(supabase);
+  // Eliminar: solo el súper admin, y solo si el cliente no tiene nada cargado.
+  if (!esSuperadmin(yo?.rol)) return;
   const id = String(f.get("id"));
+  if ((await datosDelCliente(supabase, id)).total > 0) return;
   await supabase.from("agenda_clientes").delete().eq("id", id);
   revalidar();
   redirect("/agenda/clientes");

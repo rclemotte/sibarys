@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays, Car, Database, Info, Plus, UserRound } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, Car, Database, Info, Plus, Ticket, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { perfilActual, tienePermiso } from "@/lib/permisos";
 import { ESTADOS, LISTA_ESTADOS, esEstado, esFecha, fechaLarga, horaCorta, hoyPy, normalizar, type Viaje } from "@/lib/viajes";
@@ -97,6 +97,7 @@ export default async function ViajesPage({
   const ids = todos.map((v) => v.id);
   const lugarIds = Array.from(new Set(todos.flatMap((v) => [v.desde_lugar_id, v.hasta_lugar_id]).filter(Boolean))) as string[];
   const personas = Array.from(new Set(todos.flatMap((v) => [v.chofer_id, v.creado_por]).filter(Boolean))) as string[];
+  const { count: nHorarios } = await supabase.from("agenda_horarios").select("id", { count: "exact", head: true }).eq("activo", true);
   const [{ data: vps }, { data: lugs }, { data: pers }] = await Promise.all([
     ids.length
       ? supabase.from("agenda_viaje_pasajeros").select("viaje_id, orden, agenda_pasajeros(nombre, direccion, ubicacion)").in("viaje_id", ids)
@@ -154,7 +155,7 @@ export default async function ViajesPage({
         <Link href={`/agenda/viajes/nuevo?fecha=${fecha}`} className="btn-primary">
           <Plus size={20} strokeWidth={2.6} /> Nuevo traslado
         </Link>
-        <GenerarViajes hoy={fecha} fecha={fecha} />
+        {nHorarios ? <GenerarViajes hoy={fecha} fecha={fecha} /> : null}
         {activos.length ? <CopiarDia fecha={fecha} /> : null}
         {activos.length ? <MensajesChoferes fecha={fecha} viajes={activos} /> : null}
       </div>
@@ -216,6 +217,9 @@ export default async function ViajesPage({
                         <span title={quienCargo(v)} className="ml-1 inline-block cursor-help align-middle text-tenue">
                           <Info size={14} />
                         </span>
+                        <Link href={`/imprimir/voucher/${v.id}`} title="Voucher" className="ml-1 inline-block align-middle text-tenue hover:text-brand">
+                          <Ticket size={14} />
+                        </Link>
                       </td>
                       <td className="px-3 py-3 font-extrabold">{v.empresa ?? "—"}</td>
                       <td className="px-3 py-3">
@@ -296,7 +300,7 @@ export default async function ViajesPage({
                   </div>
                   {v.conductor && v.estado === "asignado" ? <EnviarChofer viaje={v} datos={envio(v)} /> : null}
                 </div>
-                <p className="text-[11px] font-semibold text-tenue">{quienCargo(v).split(". ")[0]}</p>
+                <p className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-tenue"><span>{quienCargo(v).split(". ")[0]}</span><Link href={`/imprimir/voucher/${v.id}`} className="inline-flex items-center gap-1 font-extrabold text-brand-dark"><Ticket size={13} /> Voucher</Link></p>
               </li>
               </Fragment>
             ))}

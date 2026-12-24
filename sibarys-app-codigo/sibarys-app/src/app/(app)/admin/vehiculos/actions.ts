@@ -204,3 +204,31 @@ export async function toggleVehiculo(formData: FormData) {
   await supabase.from("vehiculos").update({ activo: !activo }).eq("id", id);
   revalidatePath("/admin/vehiculos");
 }
+
+/** Alta rápida de un móvil desde la Agenda (sin recargar la página). */
+export async function crearVehiculoRapido(
+  nombre: string,
+  patenteTxt: string,
+  marca: string,
+  modelo: string,
+  combustibleId: string
+): Promise<{ error?: string; id?: string; nombre?: string; detalle?: string | null }> {
+  const { supabase, ok } = await requireAdmin();
+  if (!ok) return { error: "No tenés permiso para agregar vehículos." };
+  const n = nombre.trim().replace(/\s+/g, " ").toUpperCase();
+  const patente = patenteTxt.trim().toUpperCase();
+  if (!n) return { error: "Poné el nombre del móvil (ej. STARIA 283)." };
+  if (!patente) return { error: "Ingresá la chapa." };
+  if (!combustibleId) return { error: "Elegí el combustible." };
+  const { data: veh, error } = await supabase
+    .from("vehiculos")
+    .insert({ nombre: n, patente, marca: marca.trim() || null, modelo: modelo.trim() || null })
+    .select("id, nombre, patente")
+    .single();
+  if (error) {
+    if (error.code === "23505") return { error: "Ya existe un vehículo con esa chapa." };
+    return { error: "No se pudo crear: " + error.message };
+  }
+  await supabase.from("vehiculo_combustibles").insert({ vehiculo_id: veh.id, tipo_combustible_id: combustibleId });
+  return { id: veh.id, nombre: veh.nombre, detalle: veh.patente };
+}

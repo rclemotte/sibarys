@@ -252,3 +252,54 @@ export async function guardarTelefono(
   }
   return { ok: "Guardado", n };
 }
+
+/**
+ * Alta rápida de un conductor desde la Agenda (sin recargar la página, para no
+ * perder el traslado que se está cargando). Devuelve el id para elegirlo.
+ */
+export async function crearConductorRapido(
+  nombre: string,
+  cedulaTxt: string,
+  telefono: string,
+  password: string
+): Promise<{ error?: string; id?: string; nombre?: string; detalle?: string | null }> {
+  const { ok } = await gestor();
+  if (!ok) return { error: "No tenés permiso para crear conductores." };
+  const n = nombre.trim().replace(/\s+/g, " ");
+  const cedula = normalizarCedula(cedulaTxt);
+  if (n.split(" ").length < 2) return { error: "Poné nombre y apellido." };
+  if (!cedula) return { error: "Ingresá la cédula (solo números)." };
+  if (password.length < 6) return { error: "La contraseña debe tener al menos 6 caracteres." };
+  const tel = telefono.trim();
+  const dig = tel.replace(/\D/g, "");
+  if (tel && (dig.length < 9 || dig.length > 13)) return { error: "Revisá el WhatsApp (ej: 0981 123 456)." };
+
+  let admin;
+  try {
+    admin = createAdminClient();
+  } catch {
+    return { error: "Falta configurar SUPABASE_SERVICE_ROLE_KEY en el servidor." };
+  }
+  const { data, error } = await admin.auth.admin.createUser({
+    email: cedulaAEmail(cedula),
+    password,
+    email_confirm: true,
+    user_metadata: { nombre_completo: n, rol: "chofer", cedula, debe_cambiar_password: false },
+  });
+  if (error) {
+    if (error.message?.toLowerCase().includes("already") || (error as { code?: string }).code === "email_exists")
+      return { error: "Ya existe un usuario con esa cédula." };
+    return { error: "No se pudo crear: " + error.message };
+  }
+  const id = data.user!.id;
+  await admin.from("perfiles").upsert({
+    id,
+    nombre_completo: n,
+    cedula,
+    rol: "chofer",
+    activo: true,
+    debe_cambiar_password: false,
+  });
+  if (tel) await admin.from("perfiles").update({ telefono: tel }).eq("id", id);
+  return { id, nombre: n, detalle: tel ? `Tel. ${tel}` : null };
+}

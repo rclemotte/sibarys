@@ -129,6 +129,7 @@ function Grupo({
 export default function Sidebar({
   esAdmin,
   adminHrefs,
+  combustible = true,
   nombre,
   rol,
   iniciales,
@@ -136,6 +137,7 @@ export default function Sidebar({
 }: {
   esAdmin: boolean;
   adminHrefs: string[];
+  combustible?: boolean;
   nombre: string;
   rol: string;
   iniciales: string;
@@ -143,14 +145,14 @@ export default function Sidebar({
 }) {
   const p = usePathname();
   const es = (h: string) => p === h || p.startsWith(h + "/");
-  const grupos = esAdmin ? gruposParaAdmin(adminHrefs) : [];
+  const grupos = esAdmin ? gruposParaAdmin(adminHrefs, combustible) : [];
 
   // Abierto al entrar: el módulo de la pantalla actual (o Combustible).
   const [abiertos, setAbiertos] = useState<Set<string>>(() => {
     const actual = grupos.find(
       (g) => g.estado === "activo" && g.items.some((i) => es(i.href) || i.hijos?.some((h) => es(h.href)))
     );
-    return new Set([actual?.clave ?? "combustible"]);
+    return new Set([actual?.clave ?? (combustible ? "combustible" : "agenda")]);
   });
   const alternar = (clave: string) =>
     setAbiertos((prev) => {

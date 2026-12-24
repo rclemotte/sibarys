@@ -8,6 +8,7 @@ import { gruposParaAdmin } from "@/lib/menu";
 import Encabezado from "@/components/ui/Encabezado";
 import LogoutButton from "@/components/LogoutButton";
 import { iniciales } from "@/lib/format";
+import { veCombustible } from "@/lib/guardCombustible";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export default async function MasPage() {
   } = await supabase.auth.getUser();
   const nombre = (yo as any).nombre_completo || (yo as any).cedula || user?.email || "";
   const grupos = esAdminRol(yo.rol)
-    ? gruposParaAdmin(ADMIN_TABS.filter((t) => !t.permiso || tienePermiso(yo, t.permiso)).map((t) => t.href))
+    ? gruposParaAdmin(ADMIN_TABS.filter((t) => !t.permiso || tienePermiso(yo, t.permiso)).map((t) => t.href), veCombustible(yo))
         // En el celular, Cargar, Historial y Reportes ya están en la barra de abajo.
         .map((g) => ({ ...g, items: g.items.filter((i) => !["/cargar", "/historial", "/reportes"].includes(i.href)) }))
         .filter((g) => g.estado === "proximamente" || g.items.length > 0)

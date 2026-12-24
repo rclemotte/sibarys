@@ -1,6 +1,6 @@
 // Sibarys Agenda: tipos de cliente y datos compartidos.
 
-export type TipoCliente = "industrial" | "tripulacion" | "diplomacia" | "hotel";
+export type TipoCliente = "industrial" | "tripulacion" | "diplomacia" | "hotel" | "variable";
 
 export type ClienteAgenda = {
   id: string;
@@ -91,6 +91,15 @@ export const TIPOS_CLIENTE: Record<
     sede: "Hotel",
     sedes: "Hoteles",
     pideSede: true,
+    pideTurno: false,
+    pideDireccion: false,
+  },
+  variable: {
+    nombre: "Variable",
+    descripcion: "Clientes ocasionales o poco frecuentes. Se los busca donde digan y se los lleva donde quieran.",
+    sede: "Sede",
+    sedes: "Sedes",
+    pideSede: false,
     pideTurno: false,
     pideDireccion: false,
   },

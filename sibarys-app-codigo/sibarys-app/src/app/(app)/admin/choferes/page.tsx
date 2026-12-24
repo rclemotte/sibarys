@@ -7,7 +7,7 @@ import AsignarPasswordForm from "./AsignarPasswordForm";
 import { guardarPermisos, toggleActivo } from "./actions";
 import RolSelect from "./RolSelect";
 import TelefonoForm from "./TelefonoForm";
-import BuscarPersona from "./BuscarPersona";
+import BuscarLista from "@/components/BuscarLista";
 import {
   PERMISOS,
   esSuperadmin,
@@ -51,7 +51,7 @@ export default async function ChoferesPage() {
 
       <NuevoUsuarioForm puedeCrearAdmin={esSuper} />
 
-      <BuscarPersona total={personas.length} />
+      <BuscarLista total={personas.length} />
 
       <ul className="space-y-2">
         {personas.map((p) => {
