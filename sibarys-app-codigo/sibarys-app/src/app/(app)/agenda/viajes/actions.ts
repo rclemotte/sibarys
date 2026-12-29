@@ -116,6 +116,7 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
     hasta_lugar_id: lugarId(hastaV),
     espera: texto(f.get("espera")),
     notas: texto(f.get("notas")),
+    vuelo: texto(f.get("vuelo"))?.toUpperCase().replace(/\s+/g, "") ?? null,
     actualizado_por: yo?.id ?? null,
     actualizado_en: new Date().toISOString(),
   };
@@ -142,6 +143,7 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
       ["Conductor", antes.conductor, d.conductor],
       ["Móvil", antes.movil, d.movil],
       ["Espera", antes.espera, d.espera],
+      ["Vuelo", antes.vuelo ?? null, d.vuelo],
       ["Otros datos", antes.notas, d.notas],
     ];
     const cambios = campos
@@ -285,6 +287,7 @@ export async function copiarDia(_prev: Estado, f: FormData): Promise<Estado> {
     hasta: v.hasta,
     espera: v.espera,
     notas: v.notas,
+    ...(v.vuelo ? { vuelo: v.vuelo } : {}),
     estado: v.conductor || v.movil ? "asignado" : "pendiente",
     creado_por: yo?.id ?? null,
   }));

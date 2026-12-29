@@ -103,6 +103,7 @@ export default async function ReportesAgendaPage({
     Pasajeros: v.pasajeros ?? "",
     Desde: v.desde ?? "",
     Hasta: v.hasta ?? "",
+    Vuelo: (v as { vuelo?: string | null }).vuelo ?? "",
     Estado: ESTADOS[v.estado].nombre,
   }));
 

@@ -83,7 +83,7 @@ export default async function ViajesPage({
   const viajes = todos.filter(
     (v) =>
       (!filtroEstado || v.estado === filtroEstado) &&
-      (!q || normalizar(`${v.empresa} ${v.conductor} ${v.movil} ${v.pasajeros} ${v.desde} ${v.hasta}`).includes(q))
+      (!q || normalizar(`${v.empresa} ${v.conductor} ${v.movil} ${v.pasajeros} ${v.desde} ${v.hasta} ${v.vuelo ?? ""}`).includes(q))
   );
   viajes.sort((a, b) => Number(a.estado === "cancelado") - Number(b.estado === "cancelado"));
   const primerCancelado = viajes.findIndex((v) => v.estado === "cancelado");
@@ -100,7 +100,7 @@ export default async function ViajesPage({
   const { count: nHorarios } = await supabase.from("agenda_horarios").select("id", { count: "exact", head: true }).eq("activo", true);
   const [{ data: vps }, { data: lugs }, { data: pers }] = await Promise.all([
     ids.length
-      ? supabase.from("agenda_viaje_pasajeros").select("viaje_id, orden, agenda_pasajeros(nombre, direccion, ubicacion)").in("viaje_id", ids)
+      ? supabase.from("agenda_viaje_pasajeros").select("viaje_id, orden, agenda_pasajeros(nombre, direccion, ubicacion, telefono)").in("viaje_id", ids)
       : Promise.resolve({ data: [] }),
     lugarIds.length ? supabase.from("agenda_lugares").select("id, ubicacion").in("id", lugarIds) : Promise.resolve({ data: [] }),
     personas.length ? supabase.from("perfiles").select("id, nombre_completo, telefono").in("id", personas) : Promise.resolve({ data: [] }),
@@ -109,7 +109,7 @@ export default async function ViajesPage({
   const ubic = new Map(((lugs || []) as { id: string; ubicacion: string | null }[]).map((l) => [l.id, l.ubicacion]));
   const fmt = new Intl.DateTimeFormat("es-PY", { timeZone: "America/Asuncion", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   function envio(v: Viaje): DatosEnvio {
-    const pax = ((vps || []) as unknown as { viaje_id: string; orden: number; agenda_pasajeros: { nombre: string; direccion: string | null; ubicacion: string | null } | null }[])
+    const pax = ((vps || []) as unknown as { viaje_id: string; orden: number; agenda_pasajeros: { nombre: string; direccion: string | null; ubicacion: string | null; telefono: string | null } | null }[])
       .filter((x) => x.viaje_id === v.id && x.agenda_pasajeros)
       .sort((a, b) => a.orden - b.orden)
       .map((x) => x.agenda_pasajeros!);
@@ -235,6 +235,7 @@ export default async function ViajesPage({
                         <Link href={`/agenda/viajes/${v.id}`} className="hover:text-brand">
                           {v.pasajeros ?? "—"}
                         </Link>
+                        {v.vuelo ? <span className="block text-xs font-extrabold text-brand-dark">Vuelo {v.vuelo}</span> : null}
                         {v.notas ? <span className="block text-xs text-suave">{v.notas}</span> : null}
                       </td>
                       <td className="px-3 py-3">{v.desde ?? "—"}</td>
@@ -273,7 +274,10 @@ export default async function ViajesPage({
                     <Etiqueta tono={ESTADOS[v.estado].tono}>{ESTADOS[v.estado].nombre}</Etiqueta>
                   </span>
                   <span className="block font-extrabold">{v.empresa ?? "—"}</span>
-                  <span className="block text-sm">{v.pasajeros ?? "—"}</span>
+                  <span className="block text-sm">
+                    {v.pasajeros ?? "—"}
+                    {v.vuelo ? <span className="ml-2 text-xs font-extrabold text-brand-dark">Vuelo {v.vuelo}</span> : null}
+                  </span>
                   <span className="flex flex-wrap items-center gap-1 text-sm font-bold text-suave">
                     {v.desde ?? "—"} <ArrowRight size={14} /> {v.hasta ?? "—"}
                   </span>

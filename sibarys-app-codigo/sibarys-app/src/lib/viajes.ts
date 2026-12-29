@@ -19,6 +19,8 @@ export type Viaje = {
   hasta: string | null;
   espera: string | null;
   notas: string | null;
+  /** Número de vuelo (tripulaciones, aeropuerto) */
+  vuelo?: string | null;
   estado: EstadoViaje;
   desde_lugar_id?: string | null;
   hasta_lugar_id?: string | null;
@@ -360,6 +362,7 @@ export function lineaViaje(v: Viaje): string {
     `*${horaCorta(v.hora)}* ${v.empresa ?? ""}`.trim(),
     v.pasajeros ? `Pax: ${v.pasajeros}` : null,
     `${v.desde ?? "—"} → ${v.hasta ?? "—"}`,
+    v.vuelo ? `Vuelo: ${v.vuelo}` : null,
     v.movil ? `Móvil: ${v.movil}` : null,
     v.espera ? `Espera: ${v.espera}` : null,
     v.notas ? v.notas : null,

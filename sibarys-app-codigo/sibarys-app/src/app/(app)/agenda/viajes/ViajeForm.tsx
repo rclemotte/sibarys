@@ -298,14 +298,24 @@ export default function ViajeForm({
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-4">
+          <label className="block">
+            <span className="label">Número de vuelo</span>
+            <input
+              name="vuelo"
+              className="field uppercase"
+              defaultValue={viaje?.vuelo ?? ""}
+              placeholder="Ej. LA1302"
+              autoComplete="off"
+            />
+          </label>
           <label className="block">
             <span className="label">Espera</span>
             <input name="espera" className="field" defaultValue={viaje?.espera ?? ""} placeholder="Ej. 1 hora" />
           </label>
           <label className="block sm:col-span-2">
             <span className="label">Otros datos</span>
-            <input name="notas" className="field" defaultValue={viaje?.notas ?? ""} placeholder="Vuelo, contacto, indicaciones…" />
+            <input name="notas" className="field" defaultValue={viaje?.notas ?? ""} placeholder="Contacto, indicaciones…" />
           </label>
         </div>
 

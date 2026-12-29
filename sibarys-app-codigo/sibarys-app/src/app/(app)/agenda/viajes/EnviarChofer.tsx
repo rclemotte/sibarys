@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { Check, Send } from "lucide-react";
 import { fechaLarga, fechaMensaje, horaCorta, saludo, telefonoWhatsapp, type Viaje } from "@/lib/viajes";
+import { numeroVoucher } from "@/lib/voucher";
 
 export type DatosEnvio = {
   telefono: string | null;
   /** El chofer es un usuario del sistema (nombre cargado con el apellido primero). */
   esUsuario: boolean;
-  pasajeros: { nombre: string; direccion: string | null; ubicacion: string | null }[];
+  pasajeros: { nombre: string; direccion: string | null; ubicacion: string | null; telefono?: string | null }[];
   desdeUbicacion: string | null;
   hastaUbicacion: string | null;
 };
@@ -21,11 +22,16 @@ function texto(v: Viaje, d: DatosEnvio): string {
   const domicilio = v.desde === "DOMICILIO" || v.hasta === "DOMICILIO";
   const conDireccion = (p: DatosEnvio["pasajeros"][number]) => {
     const extra = domicilio ? [p.direccion, p.ubicacion].filter(Boolean).join(" ") : "";
-    return `${p.nombre}${extra ? ` (${extra})` : ""}`;
+    const tel = p.telefono ? ` · Tel. ${p.telefono}` : "";
+    return `${p.nombre}${tel}${extra ? ` (${extra})` : ""}`;
   };
   const bloques: string[][] = [];
   bloques.push([`${saludo(v.conductor, d.esUsuario)}, te paso un traslado:`]);
-  bloques.push([`*${fechaMensaje(v.fecha)}*`, `Hora: *${horaCorta(v.hora)}*`]);
+  bloques.push([
+    `*${fechaMensaje(v.fecha)}*`,
+    `Hora: *${horaCorta(v.hora)}*`,
+    `Voucher: ${numeroVoucher(v as Viaje & { voucher_nro?: number | null })}`,
+  ]);
 
   const cli = [`Cliente: *${v.empresa ?? ""}*`];
   if (d.pasajeros.length === 1) cli.push(`Pasajero: ${conDireccion(d.pasajeros[0])}`);
@@ -40,6 +46,7 @@ function texto(v: Viaje, d: DatosEnvio): string {
 
   const resto: string[] = [];
   if (v.movil) resto.push(`Móvil: ${v.movil}`);
+  if (v.vuelo) resto.unshift(`Vuelo: *${v.vuelo}*`);
   if (v.espera) resto.push(`Espera: ${v.espera}`);
   if (v.notas) resto.push(`Otros datos: ${v.notas}`);
   if (resto.length) bloques.push(resto);
@@ -59,6 +66,7 @@ async function imagen(v: Viaje, d: DatosEnvio): Promise<Blob> {
     ["PASAJEROS", d.pasajeros.length ? d.pasajeros.map((p) => p.nombre).join(" · ") : v.pasajeros ?? "—"],
     ["DESDE", v.desde ?? "—"],
     ["HASTA", v.hasta ?? "—"],
+    ...(v.vuelo ? ([["VUELO", v.vuelo]] as [string, string][]) : []),
     ["CONDUCTOR", v.conductor ?? "Sin asignar"],
     ["MÓVIL", v.movil ?? "—"],
   ];
