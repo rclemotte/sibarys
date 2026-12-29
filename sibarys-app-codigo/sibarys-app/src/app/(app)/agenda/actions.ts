@@ -54,13 +54,24 @@ export async function guardarCliente(_prev: Estado, f: FormData): Promise<Estado
   if (!esTipoCliente(d.tipo)) return { error: "Elegí el tipo de cliente." };
 
   if (id) {
+    const { data: antes } = await supabase.from("agenda_clientes").select("nombre").eq("id", id).maybeSingle();
     const { error } = await supabase.from("agenda_clientes").update(d).eq("id", id);
     if (error) return { error: errorDb(error, "Ya hay otro cliente con ese nombre.") };
+    // Si cambió el nombre, sus traslados también lo muestran corregido
+    if (antes && antes.nombre !== d.nombre) {
+      await supabase.from("agenda_viajes").update({ empresa: d.nombre }).eq("cliente_id", id);
+      await supabase.from("agenda_empresa_alias").upsert({ texto: normalizar(antes.nombre), cliente_id: id }, { onConflict: "texto" });
+    }
     revalidar();
     return { success: "Cliente actualizado." };
   }
   const { data, error } = await supabase.from("agenda_clientes").insert(d).select("id").single();
-  if (error) return { error: errorDb(error, "Ya existe un cliente con ese nombre.") };
+  if (error) {
+    const { data: ya } = await supabase.from("agenda_clientes").select("id, activo").ilike("nombre", d.nombre).maybeSingle();
+    if (ya && !ya.activo)
+      return { error: "Ese cliente ya existe pero está desactivado. Buscalo en la lista (aparece como Inactivo) y reactivalo desde su ficha." };
+    return { error: errorDb(error, "Ya existe un cliente con ese nombre.") };
+  }
   revalidar();
   redirect(`/agenda/clientes/${data.id}`);
 }
@@ -266,30 +277,32 @@ export async function unirClientes(_prev: Estado, f: FormData): Promise<Estado> 
   const { supabase, ok, clientes } = await requireAdmin();
   if (!ok) return { error: "Solo la administración puede unir clientes." };
   if (!clientes) return { error: SIN_PERMISO_CLIENTES };
-  const origen = texto(f.get("id"));
-  const destino = texto(f.get("destino"));
-  if (!origen || !destino) return { error: "Elegí con qué cliente unirlo." };
-  if (origen === destino) return { error: "Elegí un cliente distinto." };
-  const { data: o } = await supabase.from("agenda_clientes").select("nombre").eq("id", origen).maybeSingle();
-  if (!o) return { error: "No encontré el cliente." };
+  // Se queda ESTE cliente (destino); los elegidos (origenes) se suman a él y se borran.
+  const destino = texto(f.get("id"));
+  const origenes = Array.from(new Set(f.getAll("origen").map(String))).filter((x) => x && x !== destino);
+  if (!destino || !origenes.length) return { error: "Elegí al menos un cliente para sumar." };
+  const { data: dest } = await supabase.from("agenda_clientes").select("nombre").eq("id", destino).maybeSingle();
+  if (!dest) return { error: "No encontré el cliente." };
 
-  await supabase.from("agenda_viajes").update({ cliente_id: destino }).eq("cliente_id", origen);
-  await supabase.from("agenda_empresa_alias").update({ cliente_id: destino }).eq("cliente_id", origen);
-  await supabase
-    .from("agenda_empresa_alias")
-    .upsert({ texto: normalizar(o.nombre), cliente_id: destino }, { onConflict: "texto" });
-  // Plantas, pasajeros y tarifas: si chocan con uno igual del otro cliente, se quedan y se borran con el cliente
-  for (const tabla of ["agenda_sedes", "agenda_pasajeros", "agenda_tarifas"]) {
-    const { error } = await supabase.from(tabla).update({ cliente_id: destino }).eq("cliente_id", origen);
-    if (error) {
-      const { data: filas } = await supabase.from(tabla).select("id").eq("cliente_id", origen);
-      for (const r of filas || []) await supabase.from(tabla).update({ cliente_id: destino }).eq("id", r.id);
+  for (const origen of origenes) {
+    const { data: o } = await supabase.from("agenda_clientes").select("nombre").eq("id", origen).maybeSingle();
+    if (!o) continue;
+    // Los traslados pasan al cliente que queda, también con su nombre (así no siguen saliendo aparte)
+    await supabase.from("agenda_viajes").update({ cliente_id: destino, empresa: dest.nombre }).eq("cliente_id", origen);
+    await supabase.from("agenda_empresa_alias").update({ cliente_id: destino }).eq("cliente_id", origen);
+    await supabase.from("agenda_empresa_alias").upsert({ texto: normalizar(o.nombre), cliente_id: destino }, { onConflict: "texto" });
+    for (const tabla of ["agenda_sedes", "agenda_pasajeros", "agenda_tarifas", "agenda_tramos"]) {
+      const { error } = await supabase.from(tabla).update({ cliente_id: destino }).eq("cliente_id", origen);
+      if (error) {
+        const { data: filas } = await supabase.from(tabla).select("id").eq("cliente_id", origen);
+        for (const r of filas || []) await supabase.from(tabla).update({ cliente_id: destino }).eq("id", r.id);
+      }
     }
+    const { error } = await supabase.from("agenda_clientes").delete().eq("id", origen);
+    if (error) return { error: errorDb(error, "") };
   }
-  const { error } = await supabase.from("agenda_clientes").delete().eq("id", origen);
-  if (error) return { error: errorDb(error, "") };
   revalidar();
-  redirect(`/agenda/clientes/${destino}`);
+  return { success: `Listo: ${origenes.length === 1 ? "se sumó 1 cliente" : `se sumaron ${origenes.length} clientes`} a ${dest.nombre}.` };
 }
 
 /** Elimina un cliente. Sus viajes quedan (con la empresa escrita), sin vincular. */

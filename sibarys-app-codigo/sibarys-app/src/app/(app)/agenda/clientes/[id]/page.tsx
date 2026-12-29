@@ -144,7 +144,7 @@ export default async function ClientePage({ params }: { params: { id: string } }
 
       <section className="card space-y-4">
         <div>
-          <h2 className="font-display text-lg font-extrabold">Unir con otro cliente</h2>
+          <h2 className="font-display text-lg font-extrabold">Sumar clientes repetidos a este</h2>
           <p className="text-sm font-semibold text-suave">{nViajes ?? 0} viajes vinculados a este cliente.</p>
         </div>
         <UnirCliente id={cliente.id} nombre={cliente.nombre} otros={otros || []} />
