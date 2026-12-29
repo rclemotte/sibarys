@@ -122,7 +122,6 @@ export default async function VoucherPage({ params, searchParams }: { params: { 
               ) : null
             )}
             {fila("Servicio", NOMBRE_SERVICIO[servicioDe(v)])}
-            {fila("Vuelo", v.vuelo)}
             {fila("Conductor", v.conductor ?? "A asignar")}
             {fila(
               "Móvil",
