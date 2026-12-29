@@ -30,6 +30,7 @@ function texto(v: Viaje, d: DatosEnvio): string {
   bloques.push([
     `*${fechaMensaje(v.fecha)}*`,
     `Hora: *${horaCorta(v.hora)}*`,
+    ...(v.vuelo ? [`Vuelo: *${v.vuelo}*`] : []),
     `Voucher: ${numeroVoucher(v as Viaje & { voucher_nro?: number | null })}`,
   ]);
 
@@ -46,7 +47,6 @@ function texto(v: Viaje, d: DatosEnvio): string {
 
   const resto: string[] = [];
   if (v.movil) resto.push(`Móvil: ${v.movil}`);
-  if (v.vuelo) resto.unshift(`Vuelo: *${v.vuelo}*`);
   if (v.espera) resto.push(`Espera: ${v.espera}`);
   if (v.notas) resto.push(`Otros datos: ${v.notas}`);
   if (resto.length) bloques.push(resto);
