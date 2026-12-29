@@ -126,12 +126,17 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
     await supabase.from("agenda_viaje_pasajeros").insert(pasajeros.map((p, i) => ({ viaje_id: viajeId, pasajero_id: p.id, orden: i })));
   }
 
+  // Sin vuelo no se manda la columna (así guardar anda aunque falte el SQL 08).
+  if (!d.vuelo) delete (d as { vuelo?: string | null }).vuelo;
+  const errorVuelo = (e: { message: string }) =>
+    /vuelo/i.test(e.message) ? "Falta correr el SQL migracion_agenda_08_vuelo para guardar el número de vuelo." : null;
+
   if (id) {
     const { data: antes } = await supabase.from("agenda_viajes").select("*").eq("id", id).maybeSingle();
     if (!antes) return { error: "No encontré el traslado." };
     const estado = estadoSegunAsignacion(antes.estado as EstadoViaje, Boolean(conductor || movil));
     const { error } = await supabase.from("agenda_viajes").update({ ...d, estado }).eq("id", id);
-    if (error) return { error: errorDb(error) };
+    if (error) return { error: errorVuelo(error) ?? errorDb(error) };
     await guardarPax(id);
     const campos: [string, string | null, string | null][] = [
       ["Fecha", antes.fecha, d.fecha],
@@ -143,7 +148,7 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
       ["Conductor", antes.conductor, d.conductor],
       ["Móvil", antes.movil, d.movil],
       ["Espera", antes.espera, d.espera],
-      ["Vuelo", antes.vuelo ?? null, d.vuelo],
+      ["Vuelo", antes.vuelo ?? null, d.vuelo ?? null],
       ["Otros datos", antes.notas, d.notas],
     ];
     const cambios = campos
@@ -161,7 +166,7 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
     .insert({ ...d, estado, creado_por: yo?.id ?? null })
     .select("id")
     .single();
-  if (error) return { error: errorDb(error) };
+  if (error) return { error: errorVuelo(error) ?? errorDb(error) };
   await guardarPax(data.id);
   await registrar(supabase, data.id, ["Traslado cargado"], yo?.id);
   revalidar();
