@@ -6,9 +6,9 @@ import { cargarTiposExtra } from "@/lib/tiposCliente";
 import { perfilActual, tienePermiso } from "@/lib/permisos";
 import Encabezado from "@/components/ui/Encabezado";
 import Etiqueta from "@/components/ui/Etiqueta";
-import AgendaNav from "../../AgendaNav";
+import AgendaNav from "../AgendaNav";
 import TipoForm from "./TipoForm";
-import { alternarTipoCliente } from "../../actions";
+import { alternarTipoCliente } from "../actions";
 
 export const dynamic = "force-dynamic";
 

@@ -5,6 +5,7 @@
 // (con la etiqueta "Próximamente") y los choferes no lo ven.
 
 import {
+  Tags,
   BarChart3,
   Building2,
   CalendarDays,
@@ -69,6 +70,7 @@ export const GRUPOS_MENU: GrupoMenu[] = [
     items: [
       { href: "/agenda/viajes", label: "Traslados", icono: CalendarDays },
       { href: "/agenda/clientes", label: "Clientes", icono: Factory },
+      { href: "/agenda/tipos", label: "Tipos de cliente", icono: Tags },
       { href: "/agenda/lugares", label: "Lugares", icono: MapPin },
       { href: "/agenda/tarifas", label: "Tarifario", icono: CircleDollarSign },
       { href: "/agenda/reportes", label: "Reportes", icono: BarChart3 },

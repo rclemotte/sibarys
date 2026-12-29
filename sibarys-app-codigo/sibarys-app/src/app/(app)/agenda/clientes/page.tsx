@@ -58,7 +58,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: { n
           <Link href="/agenda/clientes?nuevo=1" className="btn-primary w-full sm:w-auto">
             <Plus size={20} strokeWidth={2.6} /> Nuevo cliente
           </Link>
-          <Link href="/agenda/clientes/tipos" className="btn-ghost w-full sm:w-auto">
+          <Link href="/agenda/tipos" className="btn-ghost w-full sm:w-auto">
             Tipos de cliente
           </Link>
         </div>

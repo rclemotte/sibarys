@@ -2,8 +2,8 @@
 
 import { useFormState, useFormStatus } from "react-dom";
 import { LISTA_TIPOS, type TipoExtra } from "@/lib/agenda";
-import { guardarTipoCliente, type Estado } from "../../actions";
-import Mensaje from "../../Mensaje";
+import { guardarTipoCliente, type Estado } from "../actions";
+import Mensaje from "../Mensaje";
 
 function Boton({ nuevo }: { nuevo: boolean }) {
   const { pending } = useFormStatus();

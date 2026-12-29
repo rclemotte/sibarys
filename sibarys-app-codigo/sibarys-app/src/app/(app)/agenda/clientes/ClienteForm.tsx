@@ -31,7 +31,7 @@ export default function ClienteForm({ cliente, tipos }: { cliente?: ClienteAgend
       <div>
         <div className="flex items-baseline justify-between gap-2">
           <p className="label">Tipo de cliente</p>
-          <Link href="/agenda/clientes/tipos" className="text-xs font-bold text-brand-dark underline">
+          <Link href="/agenda/tipos" className="text-xs font-bold text-brand-dark underline">
             Crear o editar tipos
           </Link>
         </div>

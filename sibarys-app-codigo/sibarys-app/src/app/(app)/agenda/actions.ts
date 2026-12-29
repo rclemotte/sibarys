@@ -348,7 +348,7 @@ export async function guardarTipoCliente(_prev: Estado, f: FormData): Promise<Es
   }
   // Si cambió cómo funciona, sus clientes pasan a funcionar igual
   if (id) await supabase.from("agenda_clientes").update({ tipo: base }).eq("categoria_id", id);
-  revalidatePath("/agenda/clientes", "layout");
+  revalidatePath("/agenda", "layout");
   return { success: id ? "Tipo actualizado." : "Tipo creado. Ya se puede elegir al cargar un cliente." };
 }
 
@@ -358,5 +358,5 @@ export async function alternarTipoCliente(f: FormData) {
   const id = String(f.get("id"));
   const activo = f.get("activo") === "1";
   await supabase.from("agenda_tipos_cliente").update({ activo: !activo }).eq("id", id);
-  revalidatePath("/agenda/clientes", "layout");
+  revalidatePath("/agenda", "layout");
 }
