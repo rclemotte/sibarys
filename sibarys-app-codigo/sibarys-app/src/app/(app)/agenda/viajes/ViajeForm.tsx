@@ -407,7 +407,7 @@ export default function ViajeForm({
             </label>
             <label className="block">
               <span className="label">Tipo de cliente</span>
-              <select name="c_tipo" className="field" defaultValue="variable">
+              <select name="c_tipo" className="field" defaultValue={datos.tipos.find((t) => t.base === "variable")?.valor ?? datos.tipos[0]?.valor}>
                 {datos.tipos.map((t) => (
                   <option key={t.valor} value={t.valor}>
                     {t.nombre}

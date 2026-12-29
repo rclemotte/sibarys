@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormState, useFormStatus } from "react-dom";
-import { LISTA_TIPOS, type TipoExtra } from "@/lib/agenda";
+import { COMO_FUNCIONA, LISTA_TIPOS, type TipoExtra } from "@/lib/agenda";
 import { guardarTipoCliente, type Estado } from "../actions";
 import Mensaje from "../Mensaje";
 
@@ -18,7 +18,7 @@ function Boton({ nuevo }: { nuevo: boolean }) {
 export default function TipoForm({ tipo }: { tipo?: TipoExtra }) {
   const [estado, accion] = useFormState<Estado, FormData>(guardarTipoCliente, {});
   return (
-    <form action={accion} className="space-y-3" key={estado.success ?? ""}>
+    <form action={accion} className="space-y-3" key={tipo ? undefined : estado.success ?? ""}>
       {tipo ? <input type="hidden" name="id" value={tipo.id} /> : null}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
@@ -26,11 +26,11 @@ export default function TipoForm({ tipo }: { tipo?: TipoExtra }) {
           <input name="nombre" className="field" defaultValue={tipo?.nombre ?? ""} placeholder="Ej. Agencias de viaje" required />
         </label>
         <label className="block">
-          <span className="label">Funciona como</span>
+          <span className="label">Cómo funciona</span>
           <select name="base" className="field" defaultValue={tipo?.base ?? "variable"} required>
             {LISTA_TIPOS.map((t) => (
               <option key={t.valor} value={t.valor}>
-                {t.nombre}
+                {COMO_FUNCIONA[t.valor]}
               </option>
             ))}
           </select>

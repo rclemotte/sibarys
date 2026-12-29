@@ -18,20 +18,40 @@ export type ClienteAgenda = {
 };
 
 /** Tipo de cliente creado por la oficina: un nombre que "funciona como" un tipo base. */
-export type TipoExtra = { id: string; nombre: string; descripcion: string | null; base: TipoCliente; activo: boolean };
+export type TipoExtra = {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  base: TipoCliente;
+  activo: boolean;
+  /** Uno de los 5 de siempre (ya pasado a editable). */
+  sistema?: boolean;
+};
+
+/** Cómo funciona cada tipo base (lo que se elige en "Funciona como"). */
+export const COMO_FUNCIONA: Record<TipoCliente, string> = {
+  industrial: "Por planta: tramos, paradas y turnos",
+  tripulacion: "A domicilio: se busca en la casa del pasajero",
+  diplomacia: "A disposición: donde digan, a donde quieran",
+  hotel: "Desde el hotel: a donde quieran",
+  variable: "Ocasional: donde digan, a donde quieran",
+};
+
+/** ¿Ya están los 5 de siempre como tipos editables? (SQL 10) */
+export const tiposEditables = (extras: TipoExtra[]) => extras.some((e) => e.sistema);
 
 /** Opción de tipo para elegir: los base ("industrial") y los creados ("c:<id>"). */
 export type OpcionTipo = { valor: string; nombre: string; descripcion: string; base: TipoCliente };
 
 export function opcionesTipo(extras: TipoExtra[]): OpcionTipo[] {
   return [
-    ...LISTA_TIPOS.map((t) => ({ valor: t.valor as string, nombre: t.nombre, descripcion: t.descripcion, base: t.valor })),
+    ...(tiposEditables(extras) ? [] : LISTA_TIPOS).map((t) => ({ valor: t.valor as string, nombre: t.nombre, descripcion: t.descripcion, base: t.valor })),
     ...extras
       .filter((e) => e.activo !== false)
       .map((e) => ({
         valor: `c:${e.id}`,
         nombre: e.nombre,
-        descripcion: e.descripcion || `Funciona como ${TIPOS_CLIENTE[e.base].nombre}: ${TIPOS_CLIENTE[e.base].descripcion}`,
+        descripcion: e.descripcion || COMO_FUNCIONA[e.base],
         base: e.base,
       })),
   ];
