@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MapPin, Route, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { TIPOS_CLIENTE, linkMapa, type ClienteAgenda, type SedeAgenda } from "@/lib/agenda";
+import { TIPOS_CLIENTE, linkMapa, type ClienteAgenda, type SedeAgenda, nombreTipo, opcionesTipo } from "@/lib/agenda";
 import Encabezado from "@/components/ui/Encabezado";
 import Etiqueta from "@/components/ui/Etiqueta";
 import { alternarCliente, alternarSede, eliminarCliente } from "../../actions";
 import { datosDelCliente } from "@/lib/clienteDatos";
+import { cargarTiposExtra } from "@/lib/tiposCliente";
 import UnirCliente from "../UnirCliente";
 import ClienteForm from "../ClienteForm";
 import SedeForm from "../SedeForm";
@@ -23,6 +24,7 @@ export default async function ClientePage({ params }: { params: { id: string } }
   if (!data) notFound();
   const cliente = data as ClienteAgenda;
   const t = TIPOS_CLIENTE[cliente.tipo];
+  const extras = await cargarTiposExtra(supabase);
   const [{ data: sedesData }, { count }, { data: otros }, { count: nViajes }, { count: nTramos }] = await Promise.all([
     supabase.from("agenda_sedes").select("*").eq("cliente_id", cliente.id).order("activo", { ascending: false }).order("nombre"),
     supabase.from("agenda_pasajeros").select("id", { count: "exact", head: true }).eq("cliente_id", cliente.id).eq("activo", true),
@@ -46,7 +48,7 @@ export default async function ClientePage({ params }: { params: { id: string } }
         titulo={cliente.nombre}
         subtitulo={
           <span className="inline-flex flex-wrap items-center gap-2">
-            {t.nombre}
+            {nombreTipo(cliente, extras)}
             {!cliente.activo ? <Etiqueta>Inactivo</Etiqueta> : null}
           </span>
         }
@@ -132,7 +134,7 @@ export default async function ClientePage({ params }: { params: { id: string } }
       <>
       <section className="space-y-3">
         <h2 className="px-1 font-display text-lg font-extrabold">Datos del cliente</h2>
-        <ClienteForm cliente={cliente} />
+        <ClienteForm cliente={cliente} tipos={opcionesTipo(extras)} />
         <form action={alternarCliente}>
           <input type="hidden" name="id" value={cliente.id} />
           <input type="hidden" name="activo" value={String(cliente.activo)} />

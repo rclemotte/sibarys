@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
-import { LISTA_TIPOS, type ClienteAgenda, type TipoCliente } from "@/lib/agenda";
+import Link from "next/link";
+import type { ClienteAgenda, OpcionTipo } from "@/lib/agenda";
 import { guardarCliente, type Estado } from "../actions";
 import Mensaje from "../Mensaje";
 
@@ -16,20 +17,26 @@ function Guardar({ nuevo }: { nuevo: boolean }) {
 }
 
 /** Alta o edición de un cliente. */
-export default function ClienteForm({ cliente }: { cliente?: ClienteAgenda }) {
+export default function ClienteForm({ cliente, tipos }: { cliente?: ClienteAgenda; tipos: OpcionTipo[] }) {
   const [estado, accion] = useFormState<Estado, FormData>(guardarCliente, {});
-  const [tipo, setTipo] = useState<TipoCliente | "">(cliente?.tipo ?? "");
-  const info = LISTA_TIPOS.find((t) => t.valor === tipo);
+  const [tipo, setTipo] = useState<string>(cliente ? (cliente.categoria_id ? `c:${cliente.categoria_id}` : cliente.tipo) : "");
+  const info = tipos.find((t) => t.valor === tipo);
 
   return (
     <form action={accion} className="card space-y-4">
       {cliente ? <input type="hidden" name="id" value={cliente.id} /> : null}
       <input type="hidden" name="tipo" value={tipo} />
+      {cliente?.categoria_id ? <input type="hidden" name="tenia_categoria" value="1" /> : null}
 
       <div>
-        <p className="label">Tipo de cliente</p>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="label">Tipo de cliente</p>
+          <Link href="/agenda/clientes/tipos" className="text-xs font-bold text-brand-dark underline">
+            Crear o editar tipos
+          </Link>
+        </div>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {LISTA_TIPOS.map((t) => (
+          {tipos.map((t) => (
             <button
               key={t.valor}
               type="button"

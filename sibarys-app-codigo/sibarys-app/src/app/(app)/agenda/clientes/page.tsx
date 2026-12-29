@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Building2, ChevronRight, Database, Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { TIPOS_CLIENTE, type ClienteAgenda } from "@/lib/agenda";
+import { nombreTipo, opcionesTipo, TIPOS_CLIENTE, type ClienteAgenda } from "@/lib/agenda";
 import Encabezado from "@/components/ui/Encabezado";
 import Etiqueta from "@/components/ui/Etiqueta";
 import Vacio from "@/components/ui/Vacio";
@@ -9,12 +9,14 @@ import Aviso from "@/components/ui/Aviso";
 import AgendaNav from "../AgendaNav";
 import ClienteForm from "./ClienteForm";
 import BuscarLista from "@/components/BuscarLista";
+import { cargarTiposExtra } from "@/lib/tiposCliente";
 import { perfilActual, tienePermiso } from "@/lib/permisos";
 
 export const dynamic = "force-dynamic";
 
 export default async function ClientesPage({ searchParams }: { searchParams: { nuevo?: string } }) {
   const supabase = createClient();
+  const extras = await cargarTiposExtra(supabase);
   const puedeClientes = tienePermiso(await perfilActual(supabase), "puede_gestionar_clientes");
   const [{ data, error }, { data: sedes }, { data: pasajeros }] = await Promise.all([
     supabase.from("agenda_clientes").select("*").order("activo", { ascending: false }).order("nombre"),
@@ -49,12 +51,17 @@ export default async function ClientesPage({ searchParams }: { searchParams: { n
       ) : mostrarForm ? (
         <section>
           <h2 className="mb-2 px-1 font-display text-lg font-extrabold">Nuevo cliente</h2>
-          <ClienteForm />
+          <ClienteForm tipos={opcionesTipo(extras)} />
         </section>
       ) : (
-        <Link href="/agenda/clientes?nuevo=1" className="btn-primary w-full sm:w-auto">
-          <Plus size={20} strokeWidth={2.6} /> Nuevo cliente
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/agenda/clientes?nuevo=1" className="btn-primary w-full sm:w-auto">
+            <Plus size={20} strokeWidth={2.6} /> Nuevo cliente
+          </Link>
+          <Link href="/agenda/clientes/tipos" className="btn-ghost w-full sm:w-auto">
+            Tipos de cliente
+          </Link>
+        </div>
       )}
 
       {clientes.length > 0 ? (
@@ -67,7 +74,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: { n
             {clientes.map((c) => {
               const t = TIPOS_CLIENTE[c.tipo];
               return (
-                <li key={c.id} data-buscar={`${c.nombre} ${t?.nombre ?? ""} ${c.razon_social ?? ""} ${c.ruc ?? ""}`}>
+                <li key={c.id} data-buscar={`${c.nombre} ${nombreTipo(c, extras)} ${c.razon_social ?? ""} ${c.ruc ?? ""}`}>
                   <Link
                     href={`/agenda/clientes/${c.id}`}
                     className={`card flex items-center gap-3 transition hover:shadow-flotante ${c.activo ? "" : "opacity-60"}`}
@@ -78,7 +85,7 @@ export default async function ClientesPage({ searchParams }: { searchParams: { n
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-2">
                         <span className="truncate font-display text-lg font-extrabold">{c.nombre}</span>
-                        <Etiqueta tono="marca">{t?.nombre ?? c.tipo}</Etiqueta>
+                        <Etiqueta tono="marca">{nombreTipo(c, extras)}</Etiqueta>
                         {!c.activo ? <Etiqueta>Inactivo</Etiqueta> : null}
                       </span>
                       <span className="block text-sm font-semibold text-suave">

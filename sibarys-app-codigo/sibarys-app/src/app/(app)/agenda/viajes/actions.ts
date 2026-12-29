@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { esAdminRol, perfilActual, tienePermiso } from "@/lib/permisos";
-import { esTipoCliente, texto } from "@/lib/agenda";
+import { esTipoCliente, leerTipo, texto } from "@/lib/agenda";
+import { cargarTiposExtra } from "@/lib/tiposCliente";
 import {
   DOMICILIO,
   ESTADOS,
@@ -476,13 +477,14 @@ export async function crearClienteRapido(nombre: string, tipo: string): Promise<
     return { error: "Solo el súper admin (o quien él habilite) puede crear clientes." };
   const n = nombre.trim().replace(/\s+/g, " ").toUpperCase();
   if (n.length < 2) return { error: "Poné el nombre del cliente." };
-  if (!esTipoCliente(tipo)) return { error: "Elegí el tipo de cliente." };
+  const elegido = leerTipo(tipo, await cargarTiposExtra(supabase));
+  if (!elegido) return { error: "Elegí el tipo de cliente." };
   const { data: ya } = await supabase.from("agenda_clientes").select("id, nombre, tipo, activo").ilike("nombre", n).maybeSingle();
   if (ya) {
     if (!ya.activo) await supabase.from("agenda_clientes").update({ activo: true }).eq("id", ya.id);
     return { id: ya.id, nombre: ya.nombre, tipo: ya.tipo };
   }
-  const { data, error } = await supabase.from("agenda_clientes").insert({ nombre: n, tipo }).select("id, nombre, tipo").single();
+  const { data, error } = await supabase.from("agenda_clientes").insert({ nombre: n, tipo: elegido.tipo, ...(elegido.categoria_id ? { categoria_id: elegido.categoria_id } : {}) }).select("id, nombre, tipo").single();
   if (error) {
     if (/tipo_check|violates check/i.test(error.message)) return { error: "Falta correr el SQL migracion_agenda_07 (tipo Variable)." };
     return { error: errorDb(error) };

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { esAdminRol, esSuperadmin, perfilActual, tienePermiso } from "@/lib/permisos";
-import { esTipoCliente, normalizarCedula, texto } from "@/lib/agenda";
+import { esTipoCliente, leerTipo, normalizarCedula, texto } from "@/lib/agenda";
+import { cargarTiposExtra } from "@/lib/tiposCliente";
 import { normalizar } from "@/lib/viajes";
 import { datosDelCliente } from "@/lib/clienteDatos";
 
@@ -49,9 +50,13 @@ export async function guardarCliente(_prev: Estado, f: FormData): Promise<Estado
   if (!ok) return { error: "Solo la administración puede cargar clientes." };
   if (!clientes) return { error: SIN_PERMISO_CLIENTES };
   const id = texto(f.get("id"));
-  const d = datosCliente(f);
+  const d: ReturnType<typeof datosCliente> & { categoria_id?: string | null } = datosCliente(f);
   if (!d.nombre) return { error: "Ingresá el nombre del cliente." };
-  if (!esTipoCliente(d.tipo)) return { error: "Elegí el tipo de cliente." };
+  const elegido = leerTipo(d.tipo, await cargarTiposExtra(supabase));
+  if (!elegido) return { error: "Elegí el tipo de cliente." };
+  d.tipo = elegido.tipo;
+  // categoria_id solo si hay tipo creado (o si había uno y se cambió a un base)
+  if (elegido.categoria_id || f.get("tenia_categoria") === "1") d.categoria_id = elegido.categoria_id;
 
   if (id) {
     const { data: antes } = await supabase.from("agenda_clientes").select("nombre").eq("id", id).maybeSingle();
@@ -316,4 +321,42 @@ export async function eliminarCliente(f: FormData) {
   await supabase.from("agenda_clientes").delete().eq("id", id);
   revalidar();
   redirect("/agenda/clientes");
+}
+
+/* ------------------------------ Tipos de cliente ------------------------------ */
+
+const BASES = ["industrial", "tripulacion", "diplomacia", "hotel", "variable"];
+
+/** Crea o edita un tipo de cliente (nombre + "funciona como"). */
+export async function guardarTipoCliente(_prev: Estado, f: FormData): Promise<Estado> {
+  const { supabase, ok, clientes } = await requireAdmin();
+  if (!ok) return { error: "Solo la administración puede crear tipos de cliente." };
+  if (!clientes) return { error: SIN_PERMISO_CLIENTES };
+  const id = texto(f.get("id"));
+  const nombre = texto(f.get("nombre"))?.replace(/\s+/g, " ") ?? null;
+  const base = String(f.get("base") || "");
+  if (!nombre) return { error: "Poné el nombre del tipo." };
+  if (!BASES.includes(base)) return { error: "Elegí cómo funciona este tipo." };
+  const d = { nombre, base, descripcion: texto(f.get("descripcion")) };
+  const { error } = id
+    ? await supabase.from("agenda_tipos_cliente").update(d).eq("id", id)
+    : await supabase.from("agenda_tipos_cliente").insert(d);
+  if (error) {
+    if (/agenda_tipos_cliente/.test(error.message) && /exist|relation|schema cache/i.test(error.message))
+      return { error: "Falta correr el SQL migracion_agenda_09_tipos_cliente." };
+    return { error: errorDb(error, "Ya hay un tipo con ese nombre.") };
+  }
+  // Si cambió cómo funciona, sus clientes pasan a funcionar igual
+  if (id) await supabase.from("agenda_clientes").update({ tipo: base }).eq("categoria_id", id);
+  revalidatePath("/agenda/clientes", "layout");
+  return { success: id ? "Tipo actualizado." : "Tipo creado. Ya se puede elegir al cargar un cliente." };
+}
+
+export async function alternarTipoCliente(f: FormData) {
+  const { supabase, ok, clientes } = await requireAdmin();
+  if (!ok || !clientes) return;
+  const id = String(f.get("id"));
+  const activo = f.get("activo") === "1";
+  await supabase.from("agenda_tipos_cliente").update({ activo: !activo }).eq("id", id);
+  revalidatePath("/agenda/clientes", "layout");
 }

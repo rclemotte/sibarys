@@ -13,7 +13,44 @@ export type ClienteAgenda = {
   email: string | null;
   notas: string | null;
   activo: boolean;
+  /** Tipo creado por la oficina (si tiene); el comportamiento sale de `tipo`. */
+  categoria_id?: string | null;
 };
+
+/** Tipo de cliente creado por la oficina: un nombre que "funciona como" un tipo base. */
+export type TipoExtra = { id: string; nombre: string; descripcion: string | null; base: TipoCliente; activo: boolean };
+
+/** Opción de tipo para elegir: los base ("industrial") y los creados ("c:<id>"). */
+export type OpcionTipo = { valor: string; nombre: string; descripcion: string; base: TipoCliente };
+
+export function opcionesTipo(extras: TipoExtra[]): OpcionTipo[] {
+  return [
+    ...LISTA_TIPOS.map((t) => ({ valor: t.valor as string, nombre: t.nombre, descripcion: t.descripcion, base: t.valor })),
+    ...extras
+      .filter((e) => e.activo !== false)
+      .map((e) => ({
+        valor: `c:${e.id}`,
+        nombre: e.nombre,
+        descripcion: e.descripcion || `Funciona como ${TIPOS_CLIENTE[e.base].nombre}: ${TIPOS_CLIENTE[e.base].descripcion}`,
+        base: e.base,
+      })),
+  ];
+}
+
+/** Lee el valor elegido ("industrial" o "c:<id>") → tipo base + tipo creado. */
+export function leerTipo(valor: string, extras: TipoExtra[]): { tipo: TipoCliente; categoria_id: string | null } | null {
+  if (valor.startsWith("c:")) {
+    const e = extras.find((x) => x.id === valor.slice(2));
+    return e ? { tipo: e.base, categoria_id: e.id } : null;
+  }
+  return esTipoCliente(valor) ? { tipo: valor, categoria_id: null } : null;
+}
+
+/** Nombre del tipo para mostrar (el creado, si tiene; si no, el base). */
+export function nombreTipo(c: { tipo: string; categoria_id?: string | null }, extras: TipoExtra[]): string {
+  const e = c.categoria_id ? extras.find((x) => x.id === c.categoria_id) : null;
+  return e?.nombre ?? TIPOS_CLIENTE[c.tipo as TipoCliente]?.nombre ?? c.tipo;
+}
 
 export type SedeAgenda = {
   id: string;

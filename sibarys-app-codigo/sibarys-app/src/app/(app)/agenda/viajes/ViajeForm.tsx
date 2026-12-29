@@ -7,7 +7,6 @@ import { DOMICILIO, type Viaje } from "@/lib/viajes";
 import { crearClienteRapido, crearLugar, crearPasajeroRapido, guardarViaje, type Estado } from "./actions";
 import { crearConductorRapido } from "../../admin/choferes/actions";
 import { crearVehiculoRapido } from "../../admin/vehiculos/actions";
-import { LISTA_TIPOS } from "@/lib/agenda";
 import Combo, { type Opcion } from "../Combo";
 import type { DatosForm } from "./sugerencias";
 import UbicacionInput from "@/components/UbicacionInput";
@@ -409,7 +408,7 @@ export default function ViajeForm({
             <label className="block">
               <span className="label">Tipo de cliente</span>
               <select name="c_tipo" className="field" defaultValue="variable">
-                {LISTA_TIPOS.map((t) => (
+                {datos.tipos.map((t) => (
                   <option key={t.valor} value={t.valor}>
                     {t.nombre}
                   </option>

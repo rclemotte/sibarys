@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { LUGARES_FRECUENTES } from "@/lib/viajes";
 import { perfilActual, tienePermiso } from "@/lib/permisos";
+import { opcionesTipo, type OpcionTipo } from "@/lib/agenda";
+import { cargarTiposExtra } from "@/lib/tiposCliente";
 
 export type DatosForm = {
   clientes: { id: string; nombre: string; tipo: string }[];
@@ -9,6 +11,7 @@ export type DatosForm = {
   choferes: { id: string; nombre: string; detalle: string | null }[];
   vehiculos: { id: string; nombre: string; detalle: string | null }[];
   combustibles: { id: string; nombre: string }[];
+  tipos: OpcionTipo[];
   /** Qué puede dar de alta quien carga el traslado */
   puede: { clientes: boolean; conductores: boolean; vehiculos: boolean };
 };
@@ -32,6 +35,7 @@ export async function cargarDatosForm(): Promise<DatosForm> {
     choferes: (ps || []).map((p) => ({ id: p.id, nombre: p.nombre_completo || "(sin nombre)", detalle: p.telefono ? `Tel. ${p.telefono}` : null })),
     vehiculos: (vs || []).map((v) => ({ id: v.id, nombre: v.nombre, detalle: v.patente })),
     combustibles: (tc || []).map((t) => ({ id: t.id, nombre: t.nombre })),
+    tipos: opcionesTipo(await cargarTiposExtra(supabase)),
     puede: {
       clientes: tienePermiso(yo, "puede_gestionar_clientes"),
       conductores: tienePermiso(yo, "puede_gestionar_usuarios"),
