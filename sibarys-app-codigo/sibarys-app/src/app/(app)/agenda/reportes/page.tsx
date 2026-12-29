@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, BarChart3 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { ESTADOS, esFecha, horaCorta, hoyPy, sumarDias } from "@/lib/viajes";
+import { ESTADOS, esFecha, horaCorta, hoyPy, sumarDias, NOMBRE_SERVICIO, servicioDe } from "@/lib/viajes";
 import { cruces, porCliente, porConductor, porDia, porMovil, type ViajeRep } from "@/lib/reportesAgenda";
 import Encabezado from "@/components/ui/Encabezado";
 import Kpi from "@/components/ui/Kpi";
@@ -104,6 +104,7 @@ export default async function ReportesAgendaPage({
     Desde: v.desde ?? "",
     Hasta: v.hasta ?? "",
     Vuelo: (v as { vuelo?: string | null }).vuelo ?? "",
+    Servicio: NOMBRE_SERVICIO[servicioDe(v as { servicio?: string | null; tramo_id?: string | null })],
     Estado: ESTADOS[v.estado].nombre,
   }));
 

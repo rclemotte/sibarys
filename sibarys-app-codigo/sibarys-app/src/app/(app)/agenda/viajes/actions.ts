@@ -22,6 +22,8 @@ import {
   type EstadoViaje,
   type FilaPlanilla,
   type VehiculoRef,
+  NOMBRE_SERVICIO,
+  servicioDe,
 } from "@/lib/viajes";
 
 export type Estado = { error?: string; success?: string };
@@ -118,6 +120,7 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
     espera: texto(f.get("espera")),
     notas: texto(f.get("notas")),
     vuelo: texto(f.get("vuelo"))?.toUpperCase().replace(/\s+/g, "") ?? null,
+    servicio: f.get("servicio") === "fijo" ? "fijo" : f.get("servicio") === "variable" ? "variable" : null,
     actualizado_por: yo?.id ?? null,
     actualizado_en: new Date().toISOString(),
   };
@@ -129,8 +132,21 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
 
   // Sin vuelo no se manda la columna (así guardar anda aunque falte el SQL 08).
   if (!d.vuelo) delete (d as { vuelo?: string | null }).vuelo;
+  // El servicio se guarda solo si no es el de siempre (fijo si salió de un tramo, si no variable):
+  // así guardar anda aunque falte el SQL 11.
+  if (d.servicio) {
+    const { data: previo } = id
+      ? await supabase.from("agenda_viajes").select("tramo_id, servicio").eq("id", id).maybeSingle()
+      : { data: null };
+    const porDefecto = previo?.tramo_id ? "fijo" : "variable";
+    if (d.servicio === porDefecto && !previo?.servicio) delete (d as { servicio?: string | null }).servicio;
+  } else delete (d as { servicio?: string | null }).servicio;
   const errorVuelo = (e: { message: string }) =>
-    /vuelo/i.test(e.message) ? "Falta correr el SQL migracion_agenda_08_vuelo para guardar el número de vuelo." : null;
+    /vuelo/i.test(e.message)
+      ? "Falta correr el SQL migracion_agenda_08_vuelo para guardar el número de vuelo."
+      : /servicio/i.test(e.message)
+        ? "Falta correr el SQL migracion_agenda_11_servicio para guardar si es tramo fijo o variable."
+        : null;
 
   if (id) {
     const { data: antes } = await supabase.from("agenda_viajes").select("*").eq("id", id).maybeSingle();
@@ -150,6 +166,7 @@ export async function guardarViaje(_prev: Estado, f: FormData): Promise<Estado> 
       ["Móvil", antes.movil, d.movil],
       ["Espera", antes.espera, d.espera],
       ["Vuelo", antes.vuelo ?? null, d.vuelo ?? null],
+      ["Servicio", NOMBRE_SERVICIO[servicioDe(antes)], d.servicio ? NOMBRE_SERVICIO[d.servicio as "fijo" | "variable"] : NOMBRE_SERVICIO[servicioDe(antes)]],
       ["Otros datos", antes.notas, d.notas],
     ];
     const cambios = campos

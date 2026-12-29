@@ -285,7 +285,8 @@ export async function unirClientes(_prev: Estado, f: FormData): Promise<Estado> 
   // Se queda ESTE cliente (destino); los elegidos (origenes) se suman a él y se borran.
   const destino = texto(f.get("id"));
   const origenes = Array.from(new Set(f.getAll("origen").map(String))).filter((x) => x && x !== destino);
-  if (!destino || !origenes.length) return { error: "Elegí al menos un cliente para sumar." };
+  const sueltos = Array.from(new Set(f.getAll("suelto").map(String))).filter(Boolean);
+  if (!destino || (!origenes.length && !sueltos.length)) return { error: "Elegí al menos un cliente para sumar." };
   const { data: dest } = await supabase.from("agenda_clientes").select("nombre").eq("id", destino).maybeSingle();
   if (!dest) return { error: "No encontré el cliente." };
 
@@ -306,8 +307,23 @@ export async function unirClientes(_prev: Estado, f: FormData): Promise<Estado> 
     const { error } = await supabase.from("agenda_clientes").delete().eq("id", origen);
     if (error) return { error: errorDb(error, "") };
   }
+  // Traslados "sin vincular" (empresa escrita a mano, sin cliente): pasan a este cliente
+  let nSueltos = 0;
+  for (const texto of sueltos) {
+    const { count } = await supabase
+      .from("agenda_viajes")
+      .update({ cliente_id: destino, empresa: dest.nombre }, { count: "exact" })
+      .is("cliente_id", null)
+      .eq("empresa", texto);
+    nSueltos += count ?? 0;
+    await supabase.from("agenda_empresa_alias").upsert({ texto: normalizar(texto), cliente_id: destino }, { onConflict: "texto" });
+  }
   revalidar();
-  return { success: `Listo: ${origenes.length === 1 ? "se sumó 1 cliente" : `se sumaron ${origenes.length} clientes`} a ${dest.nombre}.` };
+  const partes = [
+    origenes.length ? (origenes.length === 1 ? "1 cliente" : `${origenes.length} clientes`) : "",
+    sueltos.length ? `${nSueltos} traslados sin vincular` : "",
+  ].filter(Boolean);
+  return { success: `Listo: se sumaron ${partes.join(" y ")} a ${dest.nombre}.` };
 }
 
 /** Elimina un cliente. Sus viajes quedan (con la empresa escrita), sin vincular. */
@@ -359,4 +375,25 @@ export async function alternarTipoCliente(f: FormData) {
   const activo = f.get("activo") === "1";
   await supabase.from("agenda_tipos_cliente").update({ activo: !activo }).eq("id", id);
   revalidatePath("/agenda", "layout");
+}
+
+/**
+ * Busca nombres de empresa escritos en traslados que no están vinculados a ningún
+ * cliente (los "sin vincular" del reporte), para sumarlos a un cliente.
+ */
+export async function buscarSueltos(q: string): Promise<{ texto: string; n: number }[]> {
+  const { supabase, ok } = await requireAdmin();
+  const t = q.trim();
+  if (!ok || t.length < 2) return [];
+  const { data } = await supabase
+    .from("agenda_viajes")
+    .select("empresa")
+    .is("cliente_id", null)
+    .ilike("empresa", `%${t.replace(/[%_]/g, "")}%`)
+    .limit(5000);
+  const cuenta = new Map<string, number>();
+  for (const r of data || []) if (r.empresa) cuenta.set(r.empresa, (cuenta.get(r.empresa) ?? 0) + 1);
+  return Array.from(cuenta, ([texto, n]) => ({ texto, n }))
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 20);
 }

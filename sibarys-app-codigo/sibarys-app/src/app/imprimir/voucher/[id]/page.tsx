@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { esAdminRol } from "@/lib/permisos";
-import { ESTADOS, fechaLarga, horaCorta, normalizar, type Viaje } from "@/lib/viajes";
+import { ESTADOS, NOMBRE_SERVICIO, fechaLarga, horaCorta, normalizar, servicioDe, type Viaje } from "@/lib/viajes";
 import { formatoPrecio, type Moneda } from "@/lib/tarifas";
 import { numeroVoucher } from "@/lib/voucher";
 import BarraVoucher from "./BarraVoucher";
@@ -121,6 +121,7 @@ export default async function VoucherPage({ params, searchParams }: { params: { 
                 </>
               ) : null
             )}
+            {fila("Servicio", NOMBRE_SERVICIO[servicioDe(v)])}
             {fila("Vuelo", v.vuelo)}
             {fila("Conductor", v.conductor ?? "A asignar")}
             {fila(

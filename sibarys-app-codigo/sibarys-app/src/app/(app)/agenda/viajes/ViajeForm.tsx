@@ -10,6 +10,7 @@ import { crearVehiculoRapido } from "../../admin/vehiculos/actions";
 import Combo, { type Opcion } from "../Combo";
 import type { DatosForm } from "./sugerencias";
 import UbicacionInput from "@/components/UbicacionInput";
+import { NOMBRE_SERVICIO, servicioDe } from "@/lib/viajes";
 
 function Botones({ nuevo }: { nuevo: boolean }) {
   const { pending } = useFormStatus();
@@ -296,6 +297,27 @@ export default function ViajeForm({
             />
           </div>
         </div>
+
+        <fieldset>
+          <legend className="label">Servicio</legend>
+          <div className="flex flex-wrap gap-2">
+            {(["variable", "fijo"] as const).map((s) => (
+              <label
+                key={s}
+                className="cursor-pointer rounded-full border border-linea bg-white px-4 py-2 text-sm font-extrabold text-suave has-[:checked]:border-brand has-[:checked]:bg-brand-suave has-[:checked]:text-tinta"
+              >
+                <input
+                  type="radio"
+                  name="servicio"
+                  value={s}
+                  defaultChecked={(viaje ? servicioDe(viaje) : "variable") === s}
+                  className="sr-only"
+                />
+                {NOMBRE_SERVICIO[s]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         <div className="grid gap-3 sm:grid-cols-4">
           <label className="block">

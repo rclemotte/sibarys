@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { Search, X } from "lucide-react";
-import { unirClientes, type Estado } from "../actions";
+import { buscarSueltos, unirClientes, type Estado } from "../actions";
 import Mensaje from "../Mensaje";
 import { normalizar } from "@/lib/viajes";
 
@@ -24,6 +24,14 @@ export default function UnirCliente({ id, nombre, otros }: { id: string; nombre:
   const [estado, accion] = useFormState<Estado, FormData>(unirClientes, {});
   const [q, setQ] = useState("");
   const [elegidos, setElegidos] = useState<string[]>([]);
+  const [sueltos, setSueltos] = useState<string[]>([]);
+  const [encontrados, setEncontrados] = useState<{ texto: string; n: number }[]>([]);
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) return setEncontrados([]);
+    const h = setTimeout(() => buscarSueltos(t).then(setEncontrados).catch(() => setEncontrados([])), 300);
+    return () => clearTimeout(h);
+  }, [q]);
   const lista = useMemo(() => {
     const t = normalizar(q);
     return otros.filter((c) => !elegidos.includes(c.id) && (!t || normalizar(c.nombre).includes(t))).slice(0, 30);
@@ -35,6 +43,7 @@ export default function UnirCliente({ id, nombre, otros }: { id: string; nombre:
       action={(fd) => {
         accion(fd);
         setElegidos([]);
+        setSueltos([]);
       }}
       className="space-y-2"
     >
@@ -42,13 +51,25 @@ export default function UnirCliente({ id, nombre, otros }: { id: string; nombre:
       {elegidos.map((x) => (
         <input key={x} type="hidden" name="origen" value={x} />
       ))}
+      {sueltos.map((x) => (
+        <input key={x} type="hidden" name="suelto" value={x} />
+      ))}
       <p className="text-sm font-semibold text-suave">
-        ¿Hay otros clientes que en realidad son <b>{nombre}</b> escrito distinto? Elegilos: sus traslados, plantas, pasajeros y
-        tarifas pasan a <b>{nombre}</b>, que se queda con este nombre, y los otros se borran.
+        ¿Hay otros clientes, o nombres escritos en traslados &quot;sin vincular&quot;, que en realidad son <b>{nombre}</b>? Buscalos y
+        elegilos: sus traslados, plantas, pasajeros y tarifas pasan a <b>{nombre}</b>, que se queda con este nombre, y los otros
+        clientes se borran.
       </p>
 
-      {elegidos.length ? (
+      {elegidos.length || sueltos.length ? (
         <ul className="flex flex-wrap gap-1.5">
+          {sueltos.map((x) => (
+            <li key={x} className="inline-flex items-center gap-1 rounded-full bg-fondo px-3 py-1 text-sm font-bold text-tinta">
+              {x} <span className="text-xs font-semibold text-tenue">(sin vincular)</span>
+              <button type="button" onClick={() => setSueltos((e) => e.filter((y) => y !== x))} aria-label={`Quitar ${x}`}>
+                <X size={14} />
+              </button>
+            </li>
+          ))}
           {elegidos.map((x) => (
             <li key={x} className="inline-flex items-center gap-1 rounded-full bg-brand-suave px-3 py-1 text-sm font-bold text-brand-dark">
               {nombreDe(x)}
@@ -72,8 +93,8 @@ export default function UnirCliente({ id, nombre, otros }: { id: string; nombre:
       </div>
       {q ? (
         <ul className="max-h-56 max-w-md overflow-auto rounded-2xl border border-linea bg-white">
-          {lista.length ? (
-            lista.map((c) => (
+          {lista.length || encontrados.some((e) => !sueltos.includes(e.texto)) ? (
+            [...lista.map((c) => (
               <li key={c.id}>
                 <button
                   type="button"
@@ -86,14 +107,33 @@ export default function UnirCliente({ id, nombre, otros }: { id: string; nombre:
                   {c.nombre}
                 </button>
               </li>
-            ))
+            )),
+            ...encontrados
+              .filter((e) => !sueltos.includes(e.texto))
+              .map((e) => (
+                <li key={`s:${e.texto}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSueltos((x) => [...x, e.texto]);
+                      setQ("");
+                    }}
+                    className="block w-full px-3 py-2 text-left text-sm font-semibold hover:bg-fondo"
+                  >
+                    {e.texto}{" "}
+                    <span className="text-xs font-semibold text-tenue">
+                      (sin vincular · {e.n} traslado{e.n === 1 ? "" : "s"})
+                    </span>
+                  </button>
+                </li>
+              ))]
           ) : (
             <li className="px-3 py-2 text-sm text-suave">No encontré ese cliente.</li>
           )}
         </ul>
       ) : null}
 
-      <Boton n={elegidos.length} nombre={nombre} />
+      <Boton n={elegidos.length + sueltos.length} nombre={nombre} />
       <Mensaje estado={estado} />
     </form>
   );

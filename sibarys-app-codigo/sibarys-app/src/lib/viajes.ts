@@ -21,6 +21,8 @@ export type Viaje = {
   notas: string | null;
   /** Número de vuelo (tripulaciones, aeropuerto) */
   vuelo?: string | null;
+  /** Tramo fijo o variable (si no se eligió: fijo si salió de un tramo) */
+  servicio?: "fijo" | "variable" | null;
   estado: EstadoViaje;
   desde_lugar_id?: string | null;
   hasta_lugar_id?: string | null;
@@ -444,3 +446,9 @@ export function telefonoWhatsapp(tel: string | null | undefined): string | null 
   else if (d.length === 9 && d.startsWith("9")) d = "595" + d;
   return d.length >= 11 ? d : null;
 }
+
+/** Tipo de servicio del traslado: lo elegido, o fijo si salió de un tramo. */
+export function servicioDe(v: { servicio?: string | null; tramo_id?: string | null }): "fijo" | "variable" {
+  return v.servicio === "fijo" || v.servicio === "variable" ? v.servicio : v.tramo_id ? "fijo" : "variable";
+}
+export const NOMBRE_SERVICIO = { fijo: "Tramo fijo", variable: "Tramo variable" } as const;

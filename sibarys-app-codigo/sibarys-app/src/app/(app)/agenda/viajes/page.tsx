@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AlertTriangle, ArrowRight, CalendarDays, Car, Database, Info, Plus, Ticket, UserRound } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { perfilActual, tienePermiso } from "@/lib/permisos";
-import { ESTADOS, LISTA_ESTADOS, esEstado, esFecha, fechaLarga, horaCorta, hoyPy, normalizar, type Viaje } from "@/lib/viajes";
+import { ESTADOS, LISTA_ESTADOS, esEstado, esFecha, fechaLarga, horaCorta, hoyPy, normalizar, type Viaje, NOMBRE_SERVICIO, servicioDe } from "@/lib/viajes";
 import Encabezado from "@/components/ui/Encabezado";
 import Etiqueta from "@/components/ui/Etiqueta";
 import Kpi from "@/components/ui/Kpi";
@@ -236,6 +236,7 @@ export default async function ViajesPage({
                           {v.pasajeros ?? "—"}
                         </Link>
                         {v.vuelo ? <span className="block text-xs font-extrabold text-brand-dark">Vuelo {v.vuelo}</span> : null}
+                        <span className="block text-[11px] font-bold uppercase tracking-wide text-tenue">{NOMBRE_SERVICIO[servicioDe(v)]}</span>
                         {v.notas ? <span className="block text-xs text-suave">{v.notas}</span> : null}
                       </td>
                       <td className="px-3 py-3">{v.desde ?? "—"}</td>
@@ -277,6 +278,7 @@ export default async function ViajesPage({
                   <span className="block text-sm">
                     {v.pasajeros ?? "—"}
                     {v.vuelo ? <span className="ml-2 text-xs font-extrabold text-brand-dark">Vuelo {v.vuelo}</span> : null}
+                    <span className="ml-2 text-[11px] font-bold uppercase tracking-wide text-tenue">{NOMBRE_SERVICIO[servicioDe(v)]}</span>
                   </span>
                   <span className="flex flex-wrap items-center gap-1 text-sm font-bold text-suave">
                     {v.desde ?? "—"} <ArrowRight size={14} /> {v.hasta ?? "—"}
