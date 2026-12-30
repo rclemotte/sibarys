@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormState, useFormStatus } from "react-dom";
-import { COMO_FUNCIONA, LISTA_TIPOS, type TipoExtra } from "@/lib/agenda";
+import type { TipoExtra } from "@/lib/agenda";
 import { guardarTipoCliente, type Estado } from "../actions";
 import Mensaje from "../Mensaje";
 
@@ -20,27 +20,16 @@ export default function TipoForm({ tipo }: { tipo?: TipoExtra }) {
   return (
     <form action={accion} className="space-y-3" key={tipo ? undefined : estado.success ?? ""}>
       {tipo ? <input type="hidden" name="id" value={tipo.id} /> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
+      {/* Solo el nombre: cómo funciona y la descripción se mantienen (los nuevos funcionan como ocasionales). */}
+      <input type="hidden" name="base" value={tipo?.base ?? "variable"} />
+      <input type="hidden" name="descripcion" value={tipo?.descripcion ?? ""} />
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="block min-w-[240px] flex-1">
           <span className="label">Nombre del tipo</span>
-          <input name="nombre" className="field" defaultValue={tipo?.nombre ?? ""} placeholder="Ej. Agencias de viaje" required />
+          <input name="nombre" className="field" defaultValue={tipo?.nombre ?? ""} placeholder="Ej. Agencia de viajes" required />
         </label>
-        <label className="block">
-          <span className="label">Cómo funciona</span>
-          <select name="base" className="field" defaultValue={tipo?.base ?? "variable"} required>
-            {LISTA_TIPOS.map((t) => (
-              <option key={t.valor} value={t.valor}>
-                {COMO_FUNCIONA[t.valor]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Boton nuevo={!tipo} />
       </div>
-      <label className="block">
-        <span className="label">Descripción (opcional)</span>
-        <input name="descripcion" className="field" defaultValue={tipo?.descripcion ?? ""} placeholder="Para qué clientes es" />
-      </label>
-      <Boton nuevo={!tipo} />
       <Mensaje estado={estado} />
     </form>
   );

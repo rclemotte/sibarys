@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
-import { COMO_FUNCIONA, LISTA_TIPOS, tiposEditables } from "@/lib/agenda";
+import { LISTA_TIPOS, tiposEditables } from "@/lib/agenda";
 import { cargarTiposExtra } from "@/lib/tiposCliente";
 import { perfilActual, tienePermiso } from "@/lib/permisos";
 import Encabezado from "@/components/ui/Encabezado";
@@ -36,8 +36,7 @@ export default async function TiposClientePage() {
         <section className="card space-y-3">
           <h2 className="font-display text-lg font-extrabold">Nuevo tipo</h2>
           <p className="text-sm font-semibold text-suave">
-            Elegí un nombre y cómo funciona: eso define qué se le pide al cliente (plantas y turnos, domicilio, etc.). Todos
-            los tipos se pueden renombrar, cambiar o desactivar cuando quieran.
+            Los tipos que agregues acá les aparecen a todos los coordinadores para elegir al cargar un cliente.
           </p>
           <TipoForm />
         </section>
@@ -54,12 +53,10 @@ export default async function TiposClientePage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex flex-wrap items-center gap-2 font-extrabold">
                     {t.nombre}
-                    <Etiqueta tono="marca">{COMO_FUNCIONA[t.base]}</Etiqueta>
                     {!t.activo ? <Etiqueta>Inactivo</Etiqueta> : null}
                   </p>
                   <span className="text-sm font-semibold text-suave">{cuantos((c) => c.categoria_id === t.id || (Boolean(t.sistema) && !c.categoria_id && c.tipo === t.base))}</span>
                 </div>
-                {t.descripcion ? <p className="text-sm text-suave">{t.descripcion}</p> : null}
                 {puede ? (
                   <div className="flex flex-wrap items-start gap-3">
                     <details className="flex-1">
